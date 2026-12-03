@@ -107,12 +107,48 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
 .tip span{display:inline-block;min-width:8.5em;text-align:right;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh;transition:grid-template-columns .22s}
+.app.collapsed{grid-template-columns:0 minmax(0,1fr)}
+.side{position:sticky;top:0;height:100vh;overflow:auto;background:#061a30;color:#dbe9f7;border-right:1px solid #173a5e;z-index:20}
+.app.collapsed .side{visibility:hidden}
+.side .sh{display:flex;align-items:center;justify-content:space-between;padding:18px 14px 10px 18px}
+.side .sh b{font-size:13px;color:#7fa3c7;font-weight:500}
+.side .lbl{font-size:12px;color:#7fa3c7;padding:14px 18px 6px}
+.side .it{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:none;color:#dbe9f7;font:inherit;font-size:15px;text-align:left;padding:10px 18px;min-height:44px;cursor:pointer;border-left:3px solid transparent}
+.side .it:hover{background:#0c2a4a}
+.side .it[aria-current=true]{background:#0f3359;border-left-color:var(--pink);color:#fff;font-weight:700}
+.side .it span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .it small{color:#7fa3c7;font-size:12px;flex:none}
+.side .add{margin:8px 14px 20px;width:calc(100% - 28px);justify-content:center;background:transparent;color:#dbe9f7;border:1px dashed #2a5580}
+.ico{border:0;background:none;color:inherit;font-size:20px;line-height:1;width:40px;height:40px;border-radius:8px;cursor:pointer}
+.ico:hover{background:rgba(255,255,255,.08)}
+.eyebrow{font-size:14px;color:#7fa3c7;margin:0 0 2px}
+.hrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hl{display:flex;gap:6px;align-items:center;min-width:0}
+.scrim{display:none}
+@media(max-width:900px){
+ .app,.app.collapsed{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;left:0;top:0;width:min(280px,86vw);transform:translateX(-100%);transition:transform .22s;visibility:visible!important}
+ .app.open .side{transform:none}
+ .app.open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:15}
+}
+.danger{color:var(--warn)!important;border-color:var(--warn)!important}
+#tSum a{color:var(--ink);font-weight:600;text-decoration-color:var(--sky);text-underline-offset:3px}
+hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
 </style>
 </head>
 <body>
+<div class="app" id="app">
+<aside class="side" id="side" aria-label="과제 메뉴">
+ <div class="sh"><b>메뉴</b><button class="ico" id="bFold" title="메뉴 접기" aria-label="메뉴 접기">«</button></div>
+ <div id="sideList"></div>
+ <button class="btn add" id="bNewP">+ 새 과제</button>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="mainc">
 <header class="top band">
  <div class="wrap">
-  <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><h1>RCMS 정산 시뮬레이터</h1><div style="display:flex;gap:10px;align-items:center"><button class="btn" id="bInstall" hidden style="background:#0f3359;color:#fff;border-color:#2a5580">앱으로 설치</button><span style="color:#7fa3c7;font-size:13px">v1.0.0</span></div></div>
+  <div class="hrow"><div class="hl"><button class="ico" id="bMenu" title="메뉴 열기/닫기" aria-label="메뉴 열기/닫기" style="color:#fff">☰</button><div style="min-width:0"><p class="eyebrow">RCMS 정산 시뮬레이터</p><h1 id="pTitle">과제</h1></div></div><div style="display:flex;gap:10px;align-items:center"><button class="btn" id="bInstall" hidden style="background:#0f3359;color:#fff;border-color:#2a5580">앱으로 설치</button><span style="color:#7fa3c7;font-size:13px">v1.1.0</span></div></div>
   <div class="hero">
    <div class="kpis">
     <div class="kpi"><span><i style="background:var(--sky)"></i>매출 (직접비+간접비)</span><b id="kRev">0</b></div>
@@ -124,7 +160,7 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
   <div class="yr"><label for="year">정산 연도</label><select id="year"><option>데이터 없음</option></select><span id="yrInfo"></span></div>
  </div>
 </header>
-<nav><div class="tabs" role="tablist">
+<nav id="tabsNav"><div class="tabs" role="tablist">
  <button role="tab" data-t="in" aria-selected="true">① 입력</button>
  <button role="tab" data-t="det" aria-selected="false">② 상세</button>
  <button role="tab" data-t="bud" aria-selected="false">③ 예산(안) 월별</button>
@@ -185,8 +221,14 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
  <h2>설정</h2>
  <p class="lead">이 브라우저에 저장됩니다.</p>
  <div class="card" style="max-width:560px">
-  <label class="f" for="sBase" style="margin-top:0">기준금액 (사업비 총액, 원)</label>
+  <h3 style="margin:0 0 4px;font-size:17px">이 과제</h3>
+  <label class="f" for="sName">과제 이름</label>
+  <input id="sName" placeholder="과제 이름을 입력하세요" autocomplete="off" maxlength="60">
+  <label class="f" for="sBase">기준금액 (사업비 총액, 원)</label>
   <input id="sBase" inputmode="numeric" placeholder="기준 금액을 입력하세요" autocomplete="off">
+  <div class="row"><button class="btn pri" id="bSaveP">과제 설정 저장</button><button class="btn danger" id="bDelP">과제 삭제</button></div>
+  <hr class="sep">
+  <h3 style="margin:0 0 4px;font-size:17px">모든 과제 공통</h3>
   <label class="f" for="sPro">이익1 계산 방식</label>
   <select id="sPro" style="width:100%">
    <option value="diff">매출 − 지출 (= 인건비 + 간접비)</option>
@@ -197,7 +239,18 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
  </div>
 </section>
 
+<section id="t-all" hidden>
+ <h2>전체 과제 합계</h2>
+ <p class="lead">각 과제에 입력된 내용을 자동으로 더한 결과입니다. 선택한 정산 연도 기준입니다.</p>
+ <div class="row" style="margin:0 0 12px"><button class="btn" id="bCopyA">엑셀 형식 복사</button><button class="btn pri" id="bSaveA">엑셀 파일 저장</button><span class="note" id="nA"></span></div>
+ <h3 style="margin:18px 0 8px">과제별 요약</h3>
+ <div class="card scroll"><table id="tSum"></table></div>
+ <h3 style="margin:26px 0 8px">월별 합계</h3>
+ <div class="card scroll"><table id="tAll"></table></div>
+</section>
+
 </div></main>
+</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -316,8 +369,14 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const {parseDate,num,gridToRaw,derive,sortRaw,summarize,parseList,DEF,KEYS}=window.__core;
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-let cfg={...DEF};{const s=LS.get('rcms-cfg');if(s){if(s.base!=null)cfg.base=+s.base||0;if(s.pro)cfg.pro=s.pro}}
+let cfg={...DEF};{const s=LS.get('rcms-cfg');if(s&&s.pro)cfg.pro=s.pro}
 let data=[],D=[],year=null,S=null,dirty=false,savedAt=null;
+// 과제 목록: {id,name,base,rows}. cur = 과제 id 또는 'all'(전체 합계)
+let projects=[],cur='all',P=null;
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const newProject=name=>({id:uid(),name,base:0,rows:[]});
+const cleanRows=rows=>rows.filter(o=>KEYS.some(k=>String(o[k]??'').trim()!==''));
+const safeName=s=>String(s||'과제').replace(/[\\/:*?"<>|]/g,'_').trim().slice(0,40);
 const months=Array.from({length:12},(_,i)=>(i+1)+'월');
 const DET_H=['정산월','사용일자(지출)','이체일자(매출)','증빙구분','비목','항목','세부항목','품목','금액'];
 const BUD_H=['구분',...months,'합계'];
@@ -339,11 +398,12 @@ function setData(rows,src,add){const n=rows.length;data=sortRaw(add?[...clean(),
  const w=D.filter(r=>r.wait).length;
  setMsg(`${src}: ${n}건을 표에 ${add?'추가했':'넣었'}습니다.${w?` 이체일자가 없는 ${w}건은 집계하지 않고 '이체일자 미정'으로 표시했습니다.`:''}`,'ok')}
 let pendLoad=null;
-function offer(rows,src){if(!clean().length){setData(rows,src);return}
+function offer(rows,src){resetChoice();if(!clean().length){setData(rows,src);return}
  pendLoad={rows,src};$('#chTxt').textContent=`${src}에서 ${rows.length}건을 읽었습니다. 표에 이미 ${clean().length}건이 있습니다.`;$('#choice').hidden=false;setMsg('')}
-$('#chAdd').onclick=()=>{if(pendLoad)setData(pendLoad.rows,pendLoad.src,true);pendLoad=null};
-$('#chRep').onclick=()=>{if(pendLoad)setData(pendLoad.rows,pendLoad.src,false);pendLoad=null};
-$('#chNo').onclick=()=>{pendLoad=null;$('#choice').hidden=true;setMsg('불러오기를 취소했습니다.')};
+const resetChoice=()=>{$('#chAdd').textContent='아래에 추가';$('#chRep').textContent='기존 내용 교체'};
+$('#chAdd').onclick=()=>{const x=pendLoad;pendLoad=null;resetChoice();if(!x)return;x.fn?x.fn(true):setData(x.rows,x.src,true)};
+$('#chRep').onclick=()=>{const x=pendLoad;pendLoad=null;resetChoice();if(!x)return;x.fn?x.fn(false):setData(x.rows,x.src,false)};
+$('#chNo').onclick=()=>{pendLoad=null;resetChoice();$('#choice').hidden=true;setMsg('불러오기를 취소했습니다.')};
 function loadGrid(grid,src){const r=gridToRaw(grid);
  if(!r.rows.length){setMsg(`${src}에서 읽을 수 있는 행이 없습니다.`,'err');return}
  offer(r.rows,(r.pend?'이체 실행 · ':'')+src+(r.header?'':' (제목 행이 없어 RCMS 열 순서로 읽음)'))}
@@ -405,27 +465,43 @@ wipe.onclick=()=>{if(!wipeArm){wipe.textContent='한 번 더 누르면 모두 �
  clearTimeout(wipeArm);wipeArm=null;wipe.textContent='표 전체 비우기';data=[];refresh();renderGrid();markDirty();setMsg('표를 비웠습니다. 기록 저장을 누르기 전까지 저장된 기록은 그대로 있습니다.')};
 
 // ---- 기록 저장 / 이어쓰기 ----
-const clean=()=>data.filter(o=>KEYS.some(k=>String(o[k]??'').trim()!==''));
-$('#bStore').onclick=()=>{const t=Date.now();
- if(LS.set('rcms-data',{v:1,savedAt:t,rows:clean()})){savedAt=t;dirty=false;showSave();setMsg(`이 브라우저에 ${clean().length}건을 저장했습니다. 다음에 열면 이어서 쓸 수 있습니다.`,'ok')}
+const clean=()=>cleanRows(data);
+function persist(){const t=Date.now();if(P)P.rows=data;
+ const ok=LS.set('rcms-store',{v:2,savedAt:t,list:projects.map(p=>({id:p.id,name:p.name,base:p.base,rows:cleanRows(p.rows)}))});
+ if(ok){savedAt=t;dirty=false;showSave()}return ok}
+$('#bStore').onclick=()=>{if(persist())setMsg(`이 브라우저에 과제 ${projects.length}개(${projects.reduce((a,p)=>a+cleanRows(p.rows).length,0)}건)를 저장했습니다. 다음에 열면 이어서 쓸 수 있습니다.`,'ok');
  else setMsg('이 화면에서는 브라우저 저장을 쓸 수 없습니다. 기록 파일 내보내기를 이용하세요.','err')};
-$('#bExport').onclick=async()=>{const rows=clean();if(!rows.length){setMsg('내보낼 기록이 없습니다.','err');return}
+$('#bExport').onclick=async()=>{if(P)P.rows=data;const n=projects.reduce((a,p)=>a+cleanRows(p.rows).length,0);if(!n){setMsg('내보낼 기록이 없습니다.','err');return}
  const p=n=>String(n).padStart(2,'0'),d=new Date();
- try{const m=await saveFile(JSON.stringify({app:'rcms-sim',v:1,savedAt:Date.now(),cfg:{base:cfg.base,pro:cfg.pro},rows},null,1),`RCMS_기록_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,'application/json');
+ try{const m=await saveFile(JSON.stringify({app:'rcms-sim',v:2,savedAt:Date.now(),cfg:{pro:cfg.pro},list:projects.map(p=>({id:p.id,name:p.name,base:p.base,rows:cleanRows(p.rows)}))},null,1),`RCMS_기록_전체과제_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,'application/json');
   LS.set('rcms-lastExport',Date.now());showSave();setMsg(m+' 다른 PC에서는 기록 파일 불러오기로 이어서 쓸 수 있습니다.','ok')}catch(e){setMsg(e&&e.code==='declined'?'저장을 취소했습니다.':'내보내지 못했습니다.','err')}};
 $('#bImport').onclick=()=>$('#fImport').click();
 $('#fImport').onchange=e=>{const f=e.target.files[0];if(f)importJSON(f);e.target.value=''};
-async function importJSON(f){try{const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.rows))throw 0;
-  if(j.cfg){if(j.cfg.base!=null)cfg.base=+j.cfg.base||0;if(j.cfg.pro)cfg.pro=j.cfg.pro;fillSet()}
-  offer(j.rows.map(r=>{const o=blankRow();KEYS.forEach(k=>{if(r[k]!=null)o[k]=r[k]});if(r.pend)o.pend=true;return o}),f.name)}
- catch(e){setMsg('기록 파일 형식이 아닙니다. 이 시뮬레이터에서 내보낸 .json 파일을 골라 주세요.','err')}}
-window.addEventListener('beforeunload',e=>{if(dirty&&clean().length){e.preventDefault();e.returnValue=''}});
+const toRow=r=>{const o=blankRow();KEYS.forEach(k=>{if(r[k]!=null)o[k]=r[k]});if(r.pend)o.pend=true;return o};
+async function importJSON(f){let j;try{j=JSON.parse(await f.text())}catch(e){j=null}
+ if(j&&Array.isArray(j.list)){ // 전체 과제 기록 (v1.1 이후)
+  const list=j.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,rows:(p.rows||[]).map(toRow)}));
+  if(j.cfg&&j.cfg.pro){cfg.pro=j.cfg.pro;fillSet()}
+  const apply=add=>{if(P)P.rows=data;if(add){const ids=new Set(projects.map(p=>p.id));list.forEach(p=>{if(ids.has(p.id))p.id=uid();projects.push(p)})}else projects=list;
+   if(!projects.length)projects=[newProject('과제 1')];markDirty();$('#choice').hidden=true;select(add?list[0].id:projects[0].id);
+   setMsg(`${f.name}: 과제 ${list.length}개를 ${add?'추가했':'불러왔'}습니다. 기록 저장을 눌러 보관하세요.`,'ok')};
+  const cnt=projects.reduce((a,p)=>a+cleanRows(p.rows).length,0);
+  if(!cnt){apply(false);return}
+  pendLoad={fn:apply};$('#chTxt').textContent=`${f.name}에 과제 ${list.length}개가 있습니다. 지금 과제 ${projects.length}개(${cnt}건)가 있습니다.`;
+  $('#chAdd').textContent='과제 추가';$('#chRep').textContent='전체 교체';$('#choice').hidden=false;setMsg('');return}
+ if(j&&Array.isArray(j.rows)){ // 예전 형식(과제 1개)
+  if(!P){const np=newProject(f.name.replace(/\.json$/i,''));projects.push(np);select(np.id)}
+  offer(j.rows.map(toRow),f.name);return}
+ setMsg('기록 파일 형식이 아닙니다. 이 시뮬레이터에서 내보낸 .json 파일을 골라 주세요.','err')}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
 // ---- 계산·화면 ----
 $('#year').onchange=e=>{year=+e.target.value;refresh()};
 document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='t-'+b.dataset.t)});
+const curTab=()=>document.querySelector('[role=tab][aria-selected=true]')?.dataset.t||'in';
+function openTab(t){document.querySelector(`[role=tab][data-t="${t}"]`)?.click()}
 function detTable(){return S.R.map(r=>({k:'d',r,c:[r.m+'월'+(r.est?'(예정)':''),r.use?.txt||'',r.pay?.txt||'',r.ev,r.bm,r.hm,r.sh,r.item,r.amt]}))}
 function budTable(){
  const row=(k,label,v)=>({k,c:[label,...v,sum(v)]});
@@ -436,6 +512,8 @@ function budTable(){
  return t;
 }
 function refresh(){
+ if(cur==='all'){refreshAll();return}
+ if(P)P.rows=data;
  D=data.map(o=>{const d=derive(o);d.__src=o;return d});
  const key=d=>[d.use?.txt,norm(d.ev),norm(d.bm),norm(d.hm),norm(d.sh),d.amt].join('|'),cnt=new Map();
  D.forEach(d=>{if(d.blank)return;const k=key(d),c=cnt.get(k)||{p:0,n:0};d.pend?c.p++:c.n++;cnt.set(k,c)});
@@ -446,10 +524,10 @@ function refresh(){
  $('#year').innerHTML=ys.length?ys.map(y=>`<option value="${y}"${y===year?' selected':''}>${y}년</option>`).join(''):'<option>데이터 없음</option>';
  $('#kPmode').textContent=cfg.pro==='ind'?'(간접비)':'(인건비+간접비)';
  if(year==null){S=null;$('#kRev').textContent=$('#kExp').textContent=$('#kPro').textContent='0';$('#yrInfo').textContent='';draw();
-  const e='<tr><td class="empty">① 입력에서 RCMS 내역을 불러오세요.</td></tr>';$('#tDet').innerHTML=e;$('#tBud').innerHTML=e;return}
+  const e='<tr><td class="empty">① 입력에서 RCMS 내역을 불러오세요.</td></tr>';$('#tDet').innerHTML=e;$('#tBud').innerHTML=e;renderSide();return}
  S=summarize(D,year,cfg);
  $('#kRev').textContent=fmt(sum(S.rev));$('#kExp').textContent=fmt(sum(S.exp));$('#kPro').textContent=fmt(sum(S.pro));
- $('#yrInfo').textContent=`${S.R.length}건${S.R.some(r=>r.est)?` (예정 ${S.R.filter(r=>r.est).length}건 포함)`:''} · `+(cfg.base?`기준금액 대비 매출 ${(sum(S.rev)/cfg.base*100).toFixed(1)}%`:'기준금액 미입력(설정)');
+ $('#yrInfo').textContent=`${S.R.length}건${S.R.some(r=>r.est)?` (예정 ${S.R.filter(r=>r.est).length}건 포함)`:''} · `+(P&&P.base?`기준금액 대비 매출 ${(sum(S.rev)/P.base*100).toFixed(1)}%`:'기준금액 미입력(설정)');
  const out=S.R.filter(r=>r.out).length;
  $('#tDet').innerHTML=`<thead><tr>${DET_H.map((h,i)=>`<th${i===8?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>`+
   detTable().map(({r})=>`<tr><td><span class="chip">${r.m}월</span>${r.est?' <span class="tag est" title="직접 넣은 이체일자 기준 — 실제 정산 전">예정</span>':''}</td><td${r.isCard?' style="font-weight:700"':''}>${esc(r.use?.txt)}</td><td${r.isCard?'':' style="font-weight:700"'}>${esc(r.pay?.txt)}</td><td>${esc(r.ev)}</td><td>${esc(r.bm)}</td><td>${esc(r.hm)}</td><td>${esc(r.sh)}${r.out?' <span class="tag">목록 외</span>':''}</td><td style="white-space:normal;min-width:16em">${esc(r.item)}</td><td class="n">${fmt(r.amt)}</td></tr>`).join('')+
@@ -458,8 +536,69 @@ function refresh(){
  $('#tBud').innerHTML=`<thead><tr>${BUD_H.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>`+
   budTable().map(t=>t.k==='g'?`<tr class="grp"><td colspan="14">${esc(t.c[0])}</td></tr>`:
    `<tr${t.k==='s'?' class="sum"':''}><td${t.k==='h'?' style="font-weight:700"':t.k==='u'?' style="padding-left:24px;color:var(--mut)"':''}>${esc(t.c[0])}</td>${cells(t.c.slice(1))}</tr>`).join('')+'</tbody>';
- draw();
+ draw();renderSide();
 }
+
+// ---- 전체 과제 합계 ----
+let A=null; // {rows:[{p,S,n}], rev,exp,pro}
+function refreshAll(){
+ if(P)P.rows=data;
+ const per=projects.map(p=>{const Dp=p.rows.map(derive);return{p,Dp}});
+ const ys=[...new Set(per.flatMap(x=>x.Dp.filter(r=>r.ok).map(r=>r.y)))].sort();
+ if(!ys.includes(year))year=ys.length?ys[ys.length-1]:null;
+ $('#year').innerHTML=ys.length?ys.map(y=>`<option value="${y}"${y===year?' selected':''}>${y}년</option>`).join(''):'<option>데이터 없음</option>';
+ $('#kPmode').textContent=cfg.pro==='ind'?'(간접비)':'(인건비+간접비)';
+ const z=()=>Array(12).fill(0);
+ A={rows:per.map(({p,Dp})=>{const s=year==null?{rev:z(),exp:z(),pro:z(),R:[]}:summarize(Dp,year,cfg);return{p,S:s,n:s.R.length}}),rev:z(),exp:z(),pro:z()};
+ A.rows.forEach(x=>{for(let i=0;i<12;i++){A.rev[i]+=x.S.rev[i];A.exp[i]+=x.S.exp[i];A.pro[i]+=x.S.pro[i]}});
+ const n=sum(A.rows.map(x=>x.n)),bases=sum(projects.map(p=>p.base||0));
+ S=year==null?null:{rev:A.rev,exp:A.exp,pro:A.pro,R:A.rows.flatMap(x=>x.S.R)};
+ $('#kRev').textContent=fmt(sum(A.rev));$('#kExp').textContent=fmt(sum(A.exp));$('#kPro').textContent=fmt(sum(A.pro));
+ $('#yrInfo').textContent=year==null?'':`과제 ${projects.length}개 · ${n}건 · `+(bases?`기준금액 합계 대비 매출 ${(sum(A.rev)/bases*100).toFixed(1)}%`:'기준금액 미입력');
+ const cells=v=>v.map(x=>`<td class="n">${typeof x==='number'?(x?fmt(x):'-'):esc(x)}</td>`).join('');
+ const st=sumTable(),at=allTable();
+ $('#tSum').innerHTML=`<thead><tr>${SUM_H.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>`+
+  st.map(t=>`<tr${t.k==='s'?' class="sum"':''}><td>${t.id?`<a href="#" data-go="${t.id}">${esc(t.c[0])}</a>`:esc(t.c[0])}</td>${cells(t.c.slice(1))}</tr>`).join('')+'</tbody>';
+ $('#tAll').innerHTML=`<thead><tr>${BUD_H.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>`+
+  at.map(t=>`<tr${t.k==='s'?' class="sum"':''}><td${t.k==='u'?' style="padding-left:24px;color:var(--mut)"':''}>${esc(t.c[0])}</td>${cells(t.c.slice(1))}</tr>`).join('')+'</tbody>';
+ draw();renderSide();
+}
+const SUM_H=['과제','건수','매출','지출','이익1','기준금액','매출 집행률'];
+const rate=(r,b)=>b?(r/b*100).toFixed(1)+'%':'-';
+function sumTable(){
+ const t=A.rows.map(x=>({k:'h',id:x.p.id,c:[x.p.name,x.n,sum(x.S.rev),sum(x.S.exp),sum(x.S.pro),x.p.base||0,rate(sum(x.S.rev),x.p.base)]}));
+ const b=sum(projects.map(p=>p.base||0));
+ t.push({k:'s',c:['합계',sum(A.rows.map(x=>x.n)),sum(A.rev),sum(A.exp),sum(A.pro),b,rate(sum(A.rev),b)]});return t}
+function allTable(){const t=[];
+ [['매출','rev'],['지출','exp'],['이익1','pro']].forEach(([l,k])=>{t.push({k:'s',c:[l+' (전체)',...A[k],sum(A[k])]});
+  A.rows.forEach(x=>t.push({k:'u',c:[x.p.name,...x.S[k],sum(x.S[k])]}))});return t}
+$('#tSum').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();select(a.dataset.go)}});
+
+// ---- 과제 메뉴 ----
+const app=$('#app');
+const narrow=()=>matchMedia('(max-width:900px)').matches;
+function renderSide(){
+ const cnt=p=>cleanRows(p===P?data:p.rows).length;
+ $('#sideList').innerHTML=`<button class="it" data-p="all" aria-current="${cur==='all'}"><span>Σ 전체 과제 합계</span><small>${projects.length}개</small></button><div class="lbl">과제</div>`+
+  projects.map(p=>`<button class="it" data-p="${p.id}" aria-current="${cur===p.id}" title="${esc(p.name)}"><span>${esc(p.name)}</span><small>${cnt(p)}건</small></button>`).join('')}
+function select(id){
+ if(P)P.rows=data;
+ cur=id==='all'||!projects.some(p=>p.id===id)?'all':id;P=projects.find(p=>p.id===cur)||null;
+ LS.set('rcms-ui',{cur,fold:app.classList.contains('collapsed')});
+ const all=cur==='all';
+ $('#pTitle').textContent=all?'전체 과제 합계':P.name;
+ $('#tabsNav').hidden=all;$('#t-all').hidden=!all;
+ if(all){document.querySelectorAll('main section:not(#t-all)').forEach(s=>s.hidden=true)}
+ else{data=P.rows;$('#choice').hidden=true;pendLoad=null;setMsg('');openTab(curTab());fillSet()}
+ refresh();if(!all)renderGrid();
+ if(narrow())app.classList.remove('open');
+}
+$('#sideList').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)select(b.dataset.p)});
+$('#bNewP').onclick=()=>{const np=newProject(`과제 ${projects.length+1}`);projects.push(np);markDirty();select(np.id);openTab('set');
+ setTimeout(()=>{const n=$('#sName');n.focus();n.select()},50);$('#sMsg').textContent='새 과제를 만들었습니다. 이름과 기준금액을 정한 뒤 과제 설정 저장을 누르세요.';$('#sMsg').className='msg ok'};
+$('#bMenu').onclick=()=>{if(narrow())app.classList.toggle('open');else{app.classList.toggle('collapsed');LS.set('rcms-ui',{cur,fold:app.classList.contains('collapsed')});setTimeout(draw,240)}};
+$('#bFold').onclick=()=>{if(narrow())app.classList.remove('open');else{app.classList.add('collapsed');LS.set('rcms-ui',{cur,fold:true});setTimeout(draw,240)}};
+$('#scrim').onclick=()=>app.classList.remove('open');
 
 // ---- 그래프 + 마우스 오버 ----
 const svg=$('#chart'),tip=$('#tip'),fig=$('#fig');let hov=-1;
@@ -500,10 +639,17 @@ async function copyTSV(note,head,rows){
 }
 $('#bCopyD').onclick=()=>copyTSV('#nD',DET_H,detTable().map(t=>t.c));
 $('#bCopyB').onclick=()=>copyTSV('#nB',BUD_H,budTable().map(t=>t.c));
+$('#bCopyA').onclick=async()=>{if(!A||year==null){$('#nA').textContent='먼저 과제에 데이터를 넣으세요.';return}
+ const tsv=(h,r)=>[h,...r].map(x=>x.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+ const t='과제별 요약\n'+tsv(SUM_H,sumTable().map(x=>x.c))+'\n\n월별 합계\n'+tsv(BUD_H,allTable().map(x=>x.c));
+ let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}
+ $('#nA').textContent=ok?'복사했습니다 (과제별 요약 + 월별 합계). 엑셀에 붙여넣으세요.':'복사하지 못했습니다. 브라우저 권한을 확인하세요.'};
 
 // ---- 엑셀 파일 저장 ----
-async function buildXlsx(name,head,rows,numFrom){
+async function buildXlsx(name,head,rows,numFrom){return buildBook([{name,head,rows,numFrom}])}
+async function buildBook(sheets){
  const wb=new ExcelJS.Workbook();
+ for(const{name,head,rows,numFrom}of sheets){
  const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});
  const font={name:'맑은 고딕',size:10},bd={style:'thin',color:{argb:'FFBFBFBF'}},border={top:bd,left:bd,bottom:bd,right:bd};
  const fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
@@ -515,6 +661,7 @@ async function buildXlsx(name,head,rows,numFrom){
    if(t.k==='s')c.fill=fill('FFE3F3FF');if(t.k==='g')c.fill=fill('FFF2F2F2')});
   if(t.k==='u')ws.getCell(n,1).alignment={indent:2}});
  head.forEach((h,i)=>{let w=h.length*2+2;rows.forEach(t=>{const v=t.c[i];const l=typeof v==='number'?fmt(v).length+2:String(v??'').length*1.8+2;if(l>w)w=l});ws.getColumn(i+1).width=Math.min(48,Math.max(8,w))});
+ }
  return wb.xlsx.writeBuffer();
 }
 async function saveFile(data,filename,mime){
@@ -527,21 +674,36 @@ async function doSave(btn,note,kind){
  if(!window.ExcelJS){$(note).textContent='엑셀 생성 도구를 불러오지 못했습니다. 인터넷 연결(cdnjs.cloudflare.com 접속)을 확인한 뒤 새로고침하세요.';return}
  const yy=String(year).slice(-2);btn.disabled=true;
  try{const buf=kind==='d'?await buildXlsx(`${yy}상세`,DET_H,detTable(),8):await buildXlsx(`${yy}예산(안)`,BUD_H,budTable(),1);
-  $(note).textContent=await saveFile(buf,kind==='d'?`RCMS_상세_${year}.xlsx`:`RCMS_예산(안)_${year}.xlsx`)}
+  const nm=safeName(P&&P.name);$(note).textContent=await saveFile(buf,kind==='d'?`RCMS_상세_${nm}_${year}.xlsx`:`RCMS_예산(안)_${nm}_${year}.xlsx`)}
  catch(e){$(note).textContent=e&&e.code==='declined'?'저장을 취소했습니다.':'저장하지 못했습니다'+(e&&e.code?` (${e.code})`:e&&e.message?': '+e.message:'')+'.'}
  btn.disabled=false;
 }
 $('#bSaveD').onclick=()=>doSave($('#bSaveD'),'#nD','d');
 $('#bSaveB').onclick=()=>doSave($('#bSaveB'),'#nB','b');
+$('#bSaveA').onclick=async()=>{const btn=$('#bSaveA');if(!A||year==null){$('#nA').textContent='먼저 과제에 데이터를 넣으세요.';return}
+ if(!window.ExcelJS){$('#nA').textContent='엑셀 생성 도구를 불러오지 못했습니다. 인터넷 연결(cdnjs.cloudflare.com 접속)을 확인한 뒤 새로고침하세요.';return}
+ btn.disabled=true;const yy=String(year).slice(-2);
+ try{const buf=await buildBook([{name:`${yy}과제별 요약`,head:SUM_H,rows:sumTable(),numFrom:1},{name:`${yy}월별 합계`,head:BUD_H,rows:allTable(),numFrom:1}]);
+  $('#nA').textContent=await saveFile(buf,`RCMS_전체과제합계_${year}.xlsx`)}catch(e){$('#nA').textContent='저장하지 못했습니다'+(e&&e.message?': '+e.message:'')+'.'}
+ btn.disabled=false};
 
 // ---- 설정 ----
 const sBase=$('#sBase');
-function fillSet(){sBase.value=cfg.base?fmt(cfg.base):'';$('#sPro').value=cfg.pro}
+function fillSet(){sBase.value=P&&P.base?fmt(P.base):'';$('#sName').value=P?P.name:'';$('#sPro').value=cfg.pro}
 sBase.addEventListener('input',()=>{const d=sBase.value.replace(/\D/g,'');sBase.value=d?fmt(+d):''});
-$('#bSave').onclick=()=>{cfg={...cfg,base:+sBase.value.replace(/\D/g,'')||0,pro:$('#sPro').value};
- $('#sMsg').textContent=LS.set('rcms-cfg',{base:cfg.base,pro:cfg.pro})?'저장했습니다.':'이 화면에서는 저장되지 않지만 지금 화면에는 적용됩니다.';
+$('#bSave').onclick=()=>{cfg={...cfg,pro:$('#sPro').value};
+ $('#sMsg').textContent=LS.set('rcms-cfg',{pro:cfg.pro})?'공통 설정을 저장했습니다.':'이 화면에서는 저장되지 않지만 지금 화면에는 적용됩니다.';
  $('#sMsg').className='msg ok';fillSet();refresh()};
-$('#bReset').onclick=()=>{cfg={...DEF};fillSet();$('#sMsg').textContent='기본값을 불러왔습니다. 저장을 눌러 적용하세요.';$('#sMsg').className='msg'};
+$('#bSaveP').onclick=()=>{if(!P)return;const nm=$('#sName').value.trim();
+ if(!nm){$('#sMsg').textContent='과제 이름을 입력하세요.';$('#sMsg').className='msg err';$('#sName').focus();return}
+ P.name=nm;P.base=+sBase.value.replace(/\D/g,'')||0;$('#pTitle').textContent=P.name;
+ const ok=persist();$('#sMsg').textContent=ok?'과제 설정을 저장했습니다.':'이 화면에서는 저장되지 않지만 지금 화면에는 적용됩니다.';$('#sMsg').className='msg ok';fillSet();refresh()};
+const del=$('#bDelP');let delArm=null;
+del.onclick=()=>{if(!P)return;if(!delArm){del.textContent=`한 번 더 누르면 '${P.name}' 삭제`;delArm=setTimeout(()=>{del.textContent='과제 삭제';delArm=null},3500);return}
+ clearTimeout(delArm);delArm=null;del.textContent='과제 삭제';const nm=P.name;
+ projects=projects.filter(p=>p!==P);P=null;data=[];if(!projects.length)projects=[newProject('과제 1')];
+ persist();select(projects[0].id);$('#sMsg').textContent=`'${nm}'을(를) 삭제했습니다.`;$('#sMsg').className='msg ok'};
+$('#bReset').onclick=()=>{cfg={...cfg,pro:DEF.pro};fillSet();$('#sMsg').textContent='기본값을 불러왔습니다. 저장을 눌러 적용하세요.';$('#sMsg').className='msg'};
 
 // ---- 앱(PWA): 설치·오프라인·영구 저장·백업 알림 ----
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -550,11 +712,16 @@ let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefau
 $('#bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#bInstall').hidden=true};
 window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true});
 // ---- 시작: 저장된 기록 이어서 불러오기 ----
-fillSet();
-{const s=LS.get('rcms-data');
- if(s&&Array.isArray(s.rows)&&s.rows.length){data=s.rows.map(r=>({...blankRow(),...r}));savedAt=s.savedAt;
-  setMsg(`${stamp(s.savedAt)}에 저장한 기록 ${s.rows.length}건을 이어서 불러왔습니다.`,'ok')}}
-refresh();renderGrid();showSave();
+{const st=LS.get('rcms-store'),ui=LS.get('rcms-ui')||{};let note='';
+ if(st&&Array.isArray(st.list)&&st.list.length){projects=st.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,rows:(p.rows||[]).map(r=>({...blankRow(),...r}))}));savedAt=st.savedAt;
+  note=`${stamp(st.savedAt)}에 저장한 기록을 이어서 불러왔습니다 (과제 ${projects.length}개).`}
+ else{const old=LS.get('rcms-data'),oc=LS.get('rcms-cfg')||{};const p=newProject('과제 1');p.base=+oc.base||0; // v1.0 기록 자동 이전
+  if(old&&Array.isArray(old.rows)&&old.rows.length){p.rows=old.rows.map(r=>({...blankRow(),...r}));projects=[p];persist();
+   note=`이전 버전 기록 ${old.rows.length}건을 '과제 1'로 옮겼습니다. 설정에서 과제 이름을 바꿀 수 있습니다.`}
+  else projects=[p]}
+ if(ui.fold&&!narrow())app.classList.add('collapsed');
+ const first=ui.cur&&(ui.cur==='all'||projects.some(p=>p.id===ui.cur))?ui.cur:projects[0].id;
+ select(first);if(note)setMsg(note,'ok');showSave()}
 }
 </script>
 </body>
