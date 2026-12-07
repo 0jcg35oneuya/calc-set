@@ -1,6 +1,6 @@
 // RCMS 정산 시뮬레이터 — 오프라인 실행용 서비스 워커
 // 앱을 고친 뒤 배포할 때는 아래 VERSION 숫자만 올리면 사용자에게 새 버전이 반영됩니다.
-const VERSION = 'v1.2.0';
+const VERSION = 'v1.2.1';
 const CACHE = 'rcms-sim-' + VERSION;
 const LOCAL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const CDN = [
