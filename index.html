@@ -82,7 +82,10 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .sheet table{font-size:14px;border-collapse:separate;border-spacing:0}
 .sheet th{position:sticky;top:0;z-index:2;background:light-dark(#e9eef5,#123a63);color:var(--ink);font-weight:500;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 8px}
 .sheet td{padding:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap}
-.sheet td.rn{color:var(--mut);text-align:center;font-size:12px;padding:0 6px;background:var(--bg);position:sticky;left:0;z-index:1}
+.sheet td.ra{position:sticky;left:0;z-index:1;background:var(--bg);padding:0 2px;width:66px;min-width:66px}
+.sheet td.rn{color:var(--mut);text-align:center;font-size:12px;padding:0 6px;background:var(--bg);position:sticky;left:66px;z-index:1}
+.rb{border:0;background:none;color:var(--mut);cursor:pointer;font-size:17px;width:30px;min-height:32px;border-radius:6px;line-height:1}
+.rb:hover{background:light-dark(#e3f3ff,#123a63);color:var(--ink)}.rb.del:hover{background:light-dark(#fde7ec,#4a1426);color:var(--warn)}
 .sheet td.pm{padding:0 8px;font-size:13px;color:var(--mut)}
 .sheet input{border:0;border-radius:0;background:transparent;padding:7px 8px;font-size:14px;min-height:34px;transition:background .15s,box-shadow .15s}
 .sheet input:focus{outline:none;background:var(--card);box-shadow:inset 0 0 0 2px var(--sky)}
@@ -166,6 +169,11 @@ body.nosel{user-select:none;cursor:grabbing}
 .st.ok{background:light-dark(#e3f6ec,#123d2b);color:var(--ok)}.st.w{background:light-dark(#fff4d6,#3d3110);color:light-dark(#8a5a00,#ffd27a)}.st.x{background:light-dark(#fde7ec,#4a1426);color:var(--warn)}
 .led{position:fixed;z-index:70;width:260px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:12px;display:grid;gap:8px;font-size:14px}
 .led .lt{font-weight:700}.led select{width:100%}.led .lr{display:flex;gap:6px;align-items:center}.led .lr input{width:90px}.led .btn{min-height:36px;padding:0 12px;font-size:14px}
+#tPln td.l1{font-weight:700}#tPln td.l2{padding-left:22px;font-weight:600}#tPln td.l3{padding-left:40px;color:var(--mut)}
+#tPln tr.r1 td{background:light-dark(#eef4fb,#0f3359)}#tPln tr.tot td{font-weight:700;background:light-dark(#e3f3ff,#123a63)}
+.pin{width:9.5em;text-align:right;font-variant-numeric:tabular-nums;padding:5px 8px;font-size:14px;border-radius:6px}
+.neg{color:var(--warn);font-weight:700}
+.kpi .rem{display:block;font-size:13px;color:#bcd3ea;margin-top:2px}.kpi .rem.neg{color:#ff9db5}
 hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
 </style>
 </head>
@@ -189,11 +197,11 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
 <div class="mainc">
 <header class="top band">
  <div class="wrap">
-  <div class="hrow"><div class="hl"><button class="ico" id="bMenu" title="메뉴 열기/닫기" aria-label="메뉴 열기/닫기" style="color:#fff">☰</button><div style="min-width:0"><p class="eyebrow">RCMS 정산 시뮬레이터</p><h1 id="pTitle">과제</h1></div></div><div style="display:flex;gap:10px;align-items:center"><button class="btn" id="bInstall" hidden style="background:#0f3359;color:#fff;border-color:#2a5580">앱으로 설치</button><span style="color:#7fa3c7;font-size:13px">v1.3.0</span></div></div>
+  <div class="hrow"><div class="hl"><button class="ico" id="bMenu" title="메뉴 열기/닫기" aria-label="메뉴 열기/닫기" style="color:#fff">☰</button><div style="min-width:0"><p class="eyebrow">RCMS 정산 시뮬레이터</p><h1 id="pTitle">과제</h1></div></div><div style="display:flex;gap:10px;align-items:center"><button class="btn" id="bInstall" hidden style="background:#0f3359;color:#fff;border-color:#2a5580">앱으로 설치</button><span style="color:#7fa3c7;font-size:13px">v1.4.0</span></div></div>
   <div class="hero">
    <div class="kpis">
     <div class="kpi"><span class="kl" title="직접비 + 간접비"><i style="background:var(--sky)"></i>매출</span><b><span class="nv"><span id="kRev">0</span>원</span> <span class="pct" id="pRev"></span></b></div>
-    <div class="kpi"><span class="kl" title="직접비 중 인건비를 뺀 5개 항목"><i style="background:var(--pink)"></i>지출</span><b><span class="nv"><span id="kExp">0</span>원</span> <span class="pct" id="pExp"></span></b></div>
+    <div class="kpi"><span class="kl" title="직접비 중 인건비를 뺀 5개 항목"><i style="background:var(--pink)"></i>지출</span><b><span class="nv"><span id="kExp">0</span>원</span> <span class="pct" id="pExp"></span></b><span class="rem" id="xRem" hidden></span></div>
     <div class="kpi"><span class="kl" id="lPro"><i style="background:#fff"></i>이익1</span><b><span class="nv"><span id="kPro">0</span>원</span> <span class="pct" id="pPro"></span></b></div>
    </div>
    <div class="fig" id="fig" aria-label="월별 매출과 지출"><svg id="chart"></svg><div class="tip" id="tip"></div></div>
@@ -206,6 +214,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
  <button role="tab" data-t="det" aria-selected="false">② 상세</button>
  <button role="tab" data-t="bud" aria-selected="false">③ 예산(안) 월별</button>
  <button role="tab" data-t="lim" aria-selected="false">④ 비목별 비율</button>
+ <button role="tab" data-t="pln" aria-selected="false">⑤ 계획 대비</button>
  <button role="tab" data-t="set" aria-selected="false">설정</button>
 </div></nav>
 <main class="band"><div class="wrap">
@@ -232,7 +241,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
   <div class="save"><span class="note" id="nI"></span><button class="btn" id="bCopyI">엑셀 형식 복사</button><button class="btn pri" id="bSaveI">엑셀 파일 저장</button></div>
  </div>
  <div class="sheet"><table id="grid"></table></div>
- <div class="row"><button class="btn" id="bAdd">+ 행 추가</button><button class="btn" id="bWipe">표 전체 비우기</button></div>
+ <div class="row"><button class="btn" id="bWipe">표 전체 비우기</button><button class="btn" id="bEst">예정 항목 지우기</button></div>
  
 </section>
 
@@ -259,6 +268,13 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
  </div>
  <div class="row" style="margin:0 0 12px"><button class="btn" id="bCopyL">엑셀 형식 복사</button><button class="btn pri" id="bSaveL">엑셀 파일 저장</button><span class="note" id="nL"></span></div>
  <div class="card scroll"><table id="tLim"></table></div>
+</section>
+
+<section id="t-pln" hidden>
+ <h2>계획 대비</h2>
+ <div class="row" style="margin:0 0 6px"><label class="tg"><input type="checkbox" id="pZ">계획·집행 없는 항목 숨기기</label></div>
+ <div class="row" style="margin:0 0 12px"><button class="btn" id="bCopyP">엑셀 형식 복사</button><button class="btn pri" id="bSaveP2">엑셀 파일 저장</button><span class="note" id="nP"></span></div>
+ <div class="card scroll"><table id="tPln"></table></div>
 </section>
 
 <section id="t-set" hidden>
@@ -385,7 +401,8 @@ function derive(o){
  const blank=!KEYS.some(k=>String(o[k]??'').trim()!=='');
  const ok=!!base&&!isNaN(amt);
  const wait=!ok&&!blank&&!isCard&&!pay&&!!use&&!isNaN(amt); // 이체일자 미정: 집계 제외
- const est=ok&&!!o.pend&&!isCard; // 이체 실행 건에 직접 넣은 이체일자: 예정
+ const td=new Date(),tk=td.getFullYear()*10000+(td.getMonth()+1)*100+td.getDate(),fut=x=>!!x&&x.y*10000+x.m*100+x.d>tk;
+ const est=ok&&(fut(use)||fut(pay)); // 사용일자·이체일자 중 하나라도 오늘 이후: 예정
  return{...o,use,pay,amt,isCard,blank,ok,wait,est,y:base?base.y:null,m:base?base.m:null};
 }
 function sortRaw(rows){return rows.map(r=>[r,derive(r)]).sort((a,b)=>{const x=a[1],y=b[1];if(!x.ok||!y.ok)return x.ok?-1:y.ok?1:0;
@@ -423,7 +440,7 @@ let data=[],D=[],year=null,S=null,dirty=false,savedAt=null;
 // 과제 목록: {id,name,base,rows}. cur = 과제 id 또는 'all'(전체 합계)
 let projects=[],cur='all',P=null;
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const newProject=name=>({id:uid(),name,base:0,rows:[],limits:{}});
+const newProject=name=>({id:uid(),name,base:0,rows:[],limits:{},plans:{}});
 const cleanRows=rows=>rows.filter(o=>KEYS.some(k=>String(o[k]??'').trim()!==''));
 const safeName=s=>String(s||'과제').replace(/[\\/:*?"<>|]/g,'_').trim().slice(0,40);
 const months=Array.from({length:12},(_,i)=>(i+1)+'월');
@@ -480,21 +497,21 @@ async function readFile(f){
 // ---- 편집 표 ----
 const grid=$('#grid');
 function pmHTML(d){let s=d.ok?`${d.y}년 ${d.m}월`:d.wait?'<span class="tag wait" title="이체일자를 넣으면 집계됩니다">이체일자 미정</span>':d.blank?'':'확인 필요';
- if(d.est)s+=' <span class="tag est" title="직접 넣은 이체일자 기준 — 실제 정산 전">예정</span>';if(d.dupe)s+=' <span class="tag" title="사용일자·증빙구분·비목정보·금액이 같은 건이 다른 파일에 있음">중복?</span>';return s}
+ if(d.est)s+=' <span class="tag est" title="사용일자 또는 이체일자가 오늘 이후">예정</span>';if(d.dupe)s+=' <span class="tag" title="사용일자·증빙구분·비목정보·금액이 같은 건이 다른 파일에 있음">중복?</span>';return s}
 const rowCls=d=>!d.ok&&!d.blank?(d.wait?'wait':'bad'):''
 function cellVal(o,k){const v=o[k];return k==='amt'&&typeof v==='number'?fmt(v):String(v??'')}
 function renderGrid(){
  if(!data.length)data=[blankRow(),blankRow(),blankRow()];
- grid.innerHTML=`<thead><tr><th style="left:0;z-index:3">#</th><th>정산월</th>${COLS.map(c=>`<th>${c.t}</th>`).join('')}<th></th></tr></thead><tbody>`+
-  data.map((o,i)=>{const d=D[i]&&D[i].__src===o?D[i]:derive(o);return`<tr data-i="${i}" class="${rowCls(d)}"><td class="rn">${i+1}</td><td class="pm">${pmHTML(d)}</td>`+
+ grid.innerHTML=`<thead><tr><th style="left:0;z-index:3"></th><th style="left:66px;z-index:3">#</th><th>정산월</th>${COLS.map(c=>`<th>${c.t}</th>`).join('')}</tr></thead><tbody>`+
+  data.map((o,i)=>{const d=D[i]&&D[i].__src===o?D[i]:derive(o);return`<tr data-i="${i}" class="${rowCls(d)}"><td class="ra"><button class="rb add" title="아래에 행 추가" aria-label="${i+1}행 아래에 행 추가">+</button><button class="rb del" title="${i+1}행 삭제" aria-label="${i+1}행 삭제">×</button></td><td class="rn">${i+1}</td><td class="pm">${pmHTML(d)}</td>`+
    COLS.map(c=>`<td><input data-k="${c.k}" value="${esc(cellVal(o,c.k))}"${c.l?' class="dd" autocomplete="off" role="combobox" aria-autocomplete="list"':''}${c.n?' class="n" inputmode="numeric"':''} style="width:${c.w}" aria-label="${i+1}행 ${c.t}"></td>`).join('')+
-   `<td><button class="del" title="${i+1}행 삭제" aria-label="${i+1}행 삭제">×</button></td></tr>`}).join('')+'</tbody>';
+   `</tr>`}).join('')+'</tbody>';
  gInfo();
 }
 function gInfo(){const c=f=>D.filter(f).length,ok=c(r=>r.ok),w=c(r=>r.wait),bad=c(r=>!r.ok&&!r.blank&&!r.wait),e=c(r=>r.est),du=c(r=>r.dupe);
  $('#gInfo').textContent=` ${ok}건 집계${e?` (예정 ${e})`:''}${w?` · 이체일자 미정 ${w}건 제외`:''}${bad?` · 확인 필요 ${bad}건`:''}${du?` · 중복? ${du}건`:''}`}
-function updRow(tr){const i=+tr.dataset.i,d=derive(data[i]);d.dupe=D[i]?.dupe;tr.children[1].innerHTML=pmHTML(d);tr.className=rowCls(d)}
-let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{refresh();grid.querySelectorAll('tbody tr').forEach(tr=>{const d=D[+tr.dataset.i];if(d){tr.children[1].innerHTML=pmHTML(d);tr.className=rowCls(d)}})},250)};
+function updRow(tr){const i=+tr.dataset.i,d=derive(data[i]);d.dupe=D[i]?.dupe;tr.querySelector('td.pm').innerHTML=pmHTML(d);tr.className=rowCls(d)}
+let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{refresh();grid.querySelectorAll('tbody tr').forEach(tr=>{const d=D[+tr.dataset.i];if(d){tr.querySelector('td.pm').innerHTML=pmHTML(d);tr.className=rowCls(d)}})},250)};
 grid.addEventListener('input',e=>{const inp=e.target;if(!inp.dataset.k)return;const tr=inp.closest('tr');
  data[+tr.dataset.i][inp.dataset.k]=inp.value;updRow(tr);markDirty();later()});
 grid.addEventListener('focusin',e=>{const inp=e.target;if(inp.dataset.k==='amt'){const n=num(inp.value);if(!isNaN(n))inp.value=String(n)}});
@@ -505,7 +522,8 @@ grid.addEventListener('focusout',e=>{const inp=e.target,k=inp.dataset.k;if(!k)re
 grid.addEventListener('keydown',e=>{const inp=e.target;if(e.key!=='Enter'||!inp.dataset.k||e.isComposing)return;e.preventDefault();
  const i=+inp.closest('tr').dataset.i;if(i===data.length-1){data.push(blankRow());renderGrid()}
  grid.querySelector(`tr[data-i="${i+1}"] input[data-k="${inp.dataset.k}"]`)?.focus()});
-grid.addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;data.splice(+b.closest('tr').dataset.i,1);refresh();renderGrid();markDirty()});
+grid.addEventListener('click',e=>{const a=e.target.closest('.rb.add');if(a){const i=+a.closest('tr').dataset.i;data.splice(i+1,0,blankRow());renderGrid();grid.querySelector(`tr[data-i="${i+1}"] input`)?.focus();return}
+ const b=e.target.closest('.rb.del');if(!b)return;data.splice(+b.closest('tr').dataset.i,1);refresh();renderGrid();markDirty()});
 grid.addEventListener('paste',e=>{const inp=e.target;if(!inp.dataset.k)return;const t=(e.clipboardData||window.clipboardData).getData('text');
  if(!/[\t\n]/.test(t.replace(/\n+$/,'')))return;e.preventDefault();
  const g=splitTSV(t);if(g.some(r=>r.some(c=>/사용일자/.test(norm(c))))){loadGrid(g,'붙여넣기');return}
@@ -546,7 +564,12 @@ grid.addEventListener('keydown',e=>{const inp=e.target;if(!inp.classList.contain
  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ddClose()}
  else if(e.key==='Tab'||e.key==='Enter')ddClose()},true);
 $('.sheet').addEventListener('scroll',ddPos,{passive:true});window.addEventListener('scroll',ddPos,{passive:true});window.addEventListener('resize',ddClose);
-$('#bAdd').onclick=()=>{data.push(blankRow());renderGrid();grid.querySelector(`tr[data-i="${data.length-1}"] input`)?.focus();grid.closest('.sheet').scrollTop=1e9};
+const bEst=$('#bEst');let estArm=null;
+bEst.onclick=()=>{refresh();const n=D.filter(d=>d.est).length;
+ if(!n){clearTimeout(estArm);estArm=null;bEst.textContent='예정 항목 지우기';setMsg('예정 항목이 없습니다.');return}
+ if(!estArm){bEst.textContent=`한 번 더 누르면 예정 ${n}건 삭제`;estArm=setTimeout(()=>{bEst.textContent='예정 항목 지우기';estArm=null},3500);return}
+ clearTimeout(estArm);estArm=null;bEst.textContent='예정 항목 지우기';
+ data=data.filter((o,i)=>!(D[i]&&D[i].__src===o&&D[i].est));refresh();renderGrid();markDirty();setMsg(`예정 항목 ${n}건을 지웠습니다.`,'ok')};
 const wipe=$('#bWipe');let wipeArm=null;
 wipe.onclick=()=>{if(!wipeArm){wipe.textContent='한 번 더 누르면 모두 지웁니다';wipeArm=setTimeout(()=>{wipe.textContent='표 전체 비우기';wipeArm=null},3000);return}
  clearTimeout(wipeArm);wipeArm=null;wipe.textContent='표 전체 비우기';data=[];refresh();renderGrid();markDirty();setMsg('표를 비웠습니다. 기록 저장을 누르기 전까지 저장된 기록은 그대로 있습니다.')};
@@ -554,13 +577,13 @@ wipe.onclick=()=>{if(!wipeArm){wipe.textContent='한 번 더 누르면 모두 �
 // ---- 기록 저장 / 이어쓰기 ----
 const clean=()=>cleanRows(data);
 function persist(){const t=Date.now();if(P)P.rows=data;
- const ok=LS.set('rcms-store',{v:2,savedAt:t,list:projects.map(p=>({id:p.id,name:p.name,base:p.base,limits:p.limits||{},rows:cleanRows(p.rows)}))});
+ const ok=LS.set('rcms-store',{v:2,savedAt:t,list:projects.map(p=>({id:p.id,name:p.name,base:p.base,limits:p.limits||{},plans:p.plans||{},rows:cleanRows(p.rows)}))});
  if(ok){savedAt=t;dirty=false;showSave()}return ok}
 $('#bStore').onclick=()=>{if(persist())sideMsg(`이 브라우저에 과제 ${projects.length}개(${projects.reduce((a,p)=>a+cleanRows(p.rows).length,0)}건)를 저장했습니다. 다음에 열면 이어서 쓸 수 있습니다.`,'ok');
  else sideMsg('이 화면에서는 브라우저 저장을 쓸 수 없습니다. 기록 파일 내보내기를 이용하세요.','err')};
 $('#bExport').onclick=async()=>{if(P)P.rows=data;const n=projects.reduce((a,p)=>a+cleanRows(p.rows).length,0);if(!n){sideMsg('내보낼 기록이 없습니다.','err');return}
  const p=n=>String(n).padStart(2,'0'),d=new Date();
- try{const m=await saveFile(JSON.stringify({app:'rcms-sim',v:2,savedAt:Date.now(),cfg:{pro:cfg.pro},list:projects.map(p=>({id:p.id,name:p.name,base:p.base,limits:p.limits||{},rows:cleanRows(p.rows)}))},null,1),`RCMS_기록_전체과제_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,'application/json');
+ try{const m=await saveFile(JSON.stringify({app:'rcms-sim',v:2,savedAt:Date.now(),cfg:{pro:cfg.pro},list:projects.map(p=>({id:p.id,name:p.name,base:p.base,limits:p.limits||{},plans:p.plans||{},rows:cleanRows(p.rows)}))},null,1),`RCMS_기록_전체과제_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,'application/json');
   LS.set('rcms-lastExport',Date.now());showSave();sideMsg(m,'ok')}catch(e){sideMsg(e&&e.code==='declined'?'저장을 취소했습니다.':'내보내지 못했습니다.','err')}};
 $('#bImport').onclick=()=>$('#fImport').click();
 $('#fImport').onchange=e=>{const f=e.target.files[0];if(f)importJSON(f);e.target.value=''};
@@ -570,7 +593,7 @@ let sPend=null;
 async function importJSON(f){let j;try{j=JSON.parse(await f.text())}catch(e){j=null}
  const sc=$('#sChoice');sc.hidden=true;
  if(j&&Array.isArray(j.list)){ // 전체 과제 기록
-  const list=j.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,limits:p.limits&&typeof p.limits==='object'?p.limits:{},rows:(p.rows||[]).map(toRow)}));
+  const list=j.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,limits:p.limits&&typeof p.limits==='object'?p.limits:{},plans:p.plans&&typeof p.plans==='object'?p.plans:{},rows:(p.rows||[]).map(toRow)}));
   if(j.cfg&&j.cfg.pro){cfg.pro=j.cfg.pro;fillSet()}
   const apply=add=>{if(P)P.rows=data;if(add){const ids=new Set(projects.map(p=>p.id));list.forEach(p=>{if(ids.has(p.id))p.id=uid();projects.push(p)})}else projects=list;
    if(!projects.length)projects=[newProject('과제 1')];markDirty();sc.hidden=true;select(add?list[0].id:projects[0].id);
@@ -611,23 +634,24 @@ function refresh(){
  D.forEach(d=>{if(d.blank)return;const k=key(d),c=cnt.get(k)||{p:0,n:0};d.pend?c.p++:c.n++;cnt.set(k,c)});
  D.forEach(d=>{if(d.blank)return;const c=cnt.get(key(d));d.dupe=d.pend?c.n>0:c.p>0});
  gInfo();
- const ys=[...new Set(D.filter(r=>r.ok).map(r=>r.y))].sort();
- if(!ys.includes(year))year=ys.length?ys[ys.length-1]:null;
+ const dys=[...new Set(D.filter(r=>r.ok).map(r=>r.y))].sort((a,b)=>a-b);
+ const ys=[...new Set([...dys,...Object.keys((P&&P.plans)||{}).filter(y=>Object.keys(P.plans[y]||{}).length).map(Number),...(dys.length||Object.keys((P&&P.plans)||{}).length?[new Date().getFullYear()]:[])])].sort((a,b)=>a-b);
+ if(!ys.includes(year))year=dys.length?dys[dys.length-1]:ys.length?ys[ys.length-1]:null;
  $('#year').innerHTML=ys.length?ys.map(y=>`<option value="${y}"${y===year?' selected':''}>${y}년</option>`).join(''):'<option>데이터 없음</option>';
  if(year==null){S=null;setKPI(0,0,0,curBase());$('#yrInfo').textContent='';draw();
-  const e='<tr><td class="empty">① 입력에서 RCMS 내역을 불러오세요.</td></tr>';$('#tDet').innerHTML=e;$('#tBud').innerHTML=e;renderLim();renderSide();return}
+  const e='<tr><td class="empty">① 입력에서 RCMS 내역을 불러오세요.</td></tr>';$('#tDet').innerHTML=e;$('#tBud').innerHTML=e;renderLim();renderPlan();renderSide();return}
  S=summarize(D,year,cfg);
  setKPI(sum(S.rev),sum(S.exp),sum(S.pro),curBase());
  $('#yrInfo').textContent=`${S.R.length}건${S.R.some(r=>r.est)?` (예정 ${S.R.filter(r=>r.est).length}건 포함)`:''}`;
  const out=S.R.filter(r=>r.out).length;
  $('#tDet').innerHTML=`<thead><tr>${DET_H.map((h,i)=>`<th${i===8?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>`+
-  detTable().map(({r})=>`<tr><td><span class="chip">${r.m}월</span>${r.est?' <span class="tag est" title="직접 넣은 이체일자 기준 — 실제 정산 전">예정</span>':''}</td><td${r.isCard?' style="font-weight:700"':''}>${esc(r.use?.txt)}</td><td${r.isCard?'':' style="font-weight:700"'}>${esc(r.pay?.txt)}</td><td>${esc(r.ev)}</td><td>${esc(r.bm)}</td><td>${esc(r.hm)}</td><td>${esc(r.sh)}${r.out?' <span class="tag">목록 외</span>':''}</td><td style="white-space:normal;min-width:16em">${esc(r.item)}</td><td class="n">${fmt(r.amt)}</td></tr>`).join('')+
+  detTable().map(({r})=>`<tr><td><span class="chip">${r.m}월</span>${r.est?' <span class="tag est" title="사용일자 또는 이체일자가 오늘 이후">예정</span>':''}</td><td${r.isCard?' style="font-weight:700"':''}>${esc(r.use?.txt)}</td><td${r.isCard?'':' style="font-weight:700"'}>${esc(r.pay?.txt)}</td><td>${esc(r.ev)}</td><td>${esc(r.bm)}</td><td>${esc(r.hm)}</td><td>${esc(r.sh)}${r.out?' <span class="tag">목록 외</span>':''}</td><td style="white-space:normal;min-width:16em">${esc(r.item)}</td><td class="n">${fmt(r.amt)}</td></tr>`).join('')+
   `<tr class="sum"><td colspan="8">합계 ${S.R.length}건${out?` · 목록 외 ${out}건`:''} </td><td class="n">${fmt(sum(S.R.map(r=>r.amt)))}</td></tr></tbody>`;
  const cells=v=>v.map(x=>`<td class="n">${x?fmt(x):'-'}</td>`).join('');
  $('#tBud').innerHTML=`<thead><tr>${BUD_H.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>`+
   budTable().map(t=>t.k==='g'?`<tr class="grp"><td colspan="14">${esc(t.c[0])}</td></tr>`:
    `<tr${t.k==='s'?' class="sum"':''}><td${t.k==='h'?' style="font-weight:700"':t.k==='u'?' style="padding-left:24px;color:var(--mut)"':''}>${esc(t.c[0])}</td>${cells(t.c.slice(1))}</tr>`).join('')+'</tbody>';
- renderLim();draw();renderSide();
+ renderLim();renderPlan();draw();renderSide();
 }
 
 // ---- ④ 비목별 비율 ----
@@ -704,9 +728,54 @@ $('#bSaveL').onclick=async()=>{const btn=$('#bSaveL');if(!P)return;
   $('#nL').textContent=await saveFile(buf,`RCMS_비목별비율_${safeName(P.name)}_${year||''}.xlsx`)}catch(e){$('#nL').textContent='저장하지 못했습니다'+(e&&e.message?': '+e.message:'')+'.'}
  btn.disabled=false};
 
+// ---- ⑤ 계획 대비 ----
+const pKey=(bm,hm,sh)=>[norm(bm),norm(hm),norm(sh)].join('|');
+const isExpH=(bm,hm)=>norm(bm)==='직접비'&&norm(hm)!=='인건비';
+const planOf=(p,y)=>((p&&p.plans)||{})[y]||{};
+function expPlan(p,y){const pl=planOf(p,y);return Object.entries(pl).reduce((a,[k,v])=>{const[bm,hm]=k.split('|');return a+(isExpH(bm,hm)?(+v||0):0)},0)}
+function curExpPlan(){if(year==null)return 0;return cur==='all'?sum(projects.map(p=>expPlan(p,year))):expPlan(P,year)}
+function planRows(){
+ const pl=planOf(P,year),hide=$('#pZ').checked,out=[];
+ const mk=(n,plan)=>({n,lv:n.lv,label:n.lv===1?n.bm:n.lv===2?n.hm:n.sh,plan,amt:n.amt,rest:plan-n.amt,rate:plan?n.amt/plan:''});
+ let tp=0,ta=0,xp=0,xa=0;
+ limTree().forEach(b=>{const bRow=mk(b,0),hs=[];
+  b.kids.forEach(hh=>{const ss=hh.kids.map(s=>{const k=pKey(s.bm,s.hm,s.sh);const r=mk(s,+pl[k]||0);r.key=k;return r});
+   const hp=sum(ss.map(r=>r.plan)),hr=mk(hh,hp);bRow.plan+=hp;
+   if(isExpH(hh.bm,hh.hm)){xp+=hp;xa+=hh.amt}
+   const vis=ss.filter(r=>!hide||r.plan||r.amt);if(!hide||hp||hh.amt||vis.length)hs.push(hr,...vis)});
+  bRow.rest=bRow.plan-b.amt;bRow.rate=bRow.plan?b.amt/bRow.plan:'';tp+=bRow.plan;ta+=b.amt;
+  if(!hide||bRow.plan||b.amt||hs.length)out.push(bRow,...hs)});
+ const tot=(label,plan,amt)=>({tot:1,lv:0,label,plan,amt,rest:plan-amt,rate:plan?amt/plan:''});
+ out.push(tot('지출 대상 합계 (직접비 중 인건비 제외)',xp,xa),tot('전체 합계',tp,ta));
+ return out}
+function renderPlan(){const t=$('#tPln');if(!t)return;if(cur==='all'||year==null){t.innerHTML='';return}
+ const rows=planRows();
+ t.innerHTML=`<thead><tr><th>구분 (${year}년)</th><th class="n">계획</th><th class="n">집행 (예정 포함)</th><th class="n">남은 금액</th><th class="n">집행률</th></tr></thead><tbody>`+
+  rows.map(r=>`<tr class="${r.tot?'tot':'r'+r.lv}"><td class="${r.tot?'':'l'+r.lv}">${esc(r.label)}</td>`+
+   `<td class="n">${r.lv===3?`<input class="pin" data-pk="${esc(r.key)}" inputmode="numeric" value="${r.plan?fmt(r.plan):''}" placeholder="0" aria-label="${esc(r.label)} 계획">`:(r.plan?fmt(r.plan):'-')}</td>`+
+   `<td class="n">${r.amt?fmt(r.amt):'-'}</td><td class="n${r.plan&&r.rest<0?' neg':''}">${r.plan?fmt(r.rest):'-'}</td><td class="n${r.rate!==''&&r.rate>1?' neg':''}">${pTxt(r.rate)}</td></tr>`).join('')+'</tbody>'}
+$('#pZ').addEventListener('change',renderPlan);
+const tPln=$('#tPln');
+tPln.addEventListener('input',e=>{const i=e.target.closest('.pin');if(!i)return;const d=i.value.replace(/\D/g,'');i.value=d?fmt(+d):''});
+tPln.addEventListener('change',e=>{const i=e.target.closest('.pin');if(!i||!P||year==null)return;const v=+i.value.replace(/\D/g,'')||0;
+ P.plans=P.plans||{};const pl=P.plans[year]=P.plans[year]||{};if(v)pl[i.dataset.pk]=v;else delete pl[i.dataset.pk];if(!Object.keys(pl).length)delete P.plans[year];
+ markDirty();const k=i.dataset.pk;renderPlan();setKPI(S?sum(S.rev):0,S?sum(S.exp):0,S?sum(S.pro):0,curBase());
+ if(e.__next){const all=[...tPln.querySelectorAll('.pin')];const j=all.findIndex(x=>x.dataset.pk===k);all[j+1]?.focus();all[j+1]?.select()}});
+tPln.addEventListener('keydown',e=>{const i=e.target.closest('.pin');if(!i||e.key!=='Enter')return;e.preventDefault();const ev=new Event('change',{bubbles:true});ev.__next=true;i.dispatchEvent(ev)});
+function planSheet(){const lvN={0:'합계',1:'비목',2:'항목',3:'세부항목'};
+ return{head:['구분','단계','계획','집행(예정 포함)','남은 금액','집행률'],rows:planRows().map(r=>({k:r.tot||r.lv===1?'s':r.lv===2?'h':'u',c:[r.label,lvN[r.lv],r.plan,r.amt,r.plan?r.rest:'',r.rate]}))}}
+$('#bCopyP').onclick=()=>{const s=planSheet();clip('#nP',tsvOf(s.head,s.rows.map(r=>r.c.map((v,i)=>i===5?pTxt(v):v))),s.rows.length)};
+$('#bSaveP2').onclick=async()=>{const btn=$('#bSaveP2');if(!P||year==null)return;
+ if(!window.ExcelJS){$('#nP').textContent='엑셀 생성 도구를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.';return}
+ btn.disabled=true;const s=planSheet(),yy=String(year).slice(-2);
+ try{const buf=await buildBook([{name:`${yy}계획 대비`,head:s.head,rows:s.rows,numCols:[2,3,4,5],pctCols:[5]}]);$('#nP').textContent=await saveFile(buf,`RCMS_계획대비_${safeName(P.name)}_${year}.xlsx`)}
+ catch(e){$('#nP').textContent='저장하지 못했습니다'+(e&&e.message?': '+e.message:'')+'.'}btn.disabled=false};
+
 // ---- 위쪽 합계 ----
 function curBase(){return cur==='all'?sum(projects.map(p=>p.base||0)):(P&&P.base)||0}
-function setKPI(r,e,p,b){[['kRev','pRev',r],['kExp','pExp',e],['kPro','pPro',p]].forEach(([k,q,v])=>{$('#'+k).textContent=fmt(v);$('#'+q).textContent=b?`(예산 총액의 ${(v/b*100).toFixed(1)}%)`:'(예산 총액 미입력)'});
+function setKPI(r,e,p,b){const pl=curExpPlan(),xr=$('#xRem');
+ if(pl>0&&year!=null){const rest=pl-e;xr.hidden=false;xr.textContent=rest>=0?`계획 대비 ${fmt(rest)}원 남음`:`계획 대비 ${fmt(-rest)}원 초과`;xr.classList.toggle('neg',rest<0)}else xr.hidden=true;
+[['kRev','pRev',r],['kExp','pExp',e],['kPro','pPro',p]].forEach(([k,q,v])=>{$('#'+k).textContent=fmt(v);$('#'+q).textContent=b?`(예산 총액의 ${(v/b*100).toFixed(1)}%)`:'(예산 총액 미입력)'});
  $('#lPro').title=cfg.pro==='ind'?'간접비':'매출 − 지출 (= 인건비 + 간접비)'}
 
 // ---- 전체 과제 합계 ----
@@ -909,7 +978,7 @@ $('#bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await ins
 window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true});
 // ---- 시작: 저장된 기록 이어서 불러오기 ----
 {const st=LS.get('rcms-store'),ui=LS.get('rcms-ui')||{};let note='';
- if(st&&Array.isArray(st.list)&&st.list.length){projects=st.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,limits:p.limits&&typeof p.limits==='object'?p.limits:{},rows:(p.rows||[]).map(r=>fixD({...blankRow(),...r}))}));savedAt=st.savedAt;
+ if(st&&Array.isArray(st.list)&&st.list.length){projects=st.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,limits:p.limits&&typeof p.limits==='object'?p.limits:{},plans:p.plans&&typeof p.plans==='object'?p.plans:{},rows:(p.rows||[]).map(r=>fixD({...blankRow(),...r}))}));savedAt=st.savedAt;
   note=`${stamp(st.savedAt)}에 저장한 기록을 이어서 불러왔습니다 (과제 ${projects.length}개).`}
  else{const old=LS.get('rcms-data'),oc=LS.get('rcms-cfg')||{};const p=newProject('과제 1');p.base=+oc.base||0; // v1.0 기록 자동 이전
   if(old&&Array.isArray(old.rows)&&old.rows.length){p.rows=old.rows.map(r=>({...blankRow(),...r}));projects=[p];persist();
