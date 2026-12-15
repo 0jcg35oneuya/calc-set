@@ -153,6 +153,19 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .side .it.pj.dropb{box-shadow:inset 0 3px 0 var(--pink)}
 .side .it.pj.dropa{box-shadow:inset 0 -3px 0 var(--pink)}
 body.nosel{user-select:none;cursor:grabbing}
+.tg{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;cursor:pointer;background:var(--card);min-height:36px}
+.tg input{width:auto;margin:0;accent-color:var(--pink)}
+#tLim td.l1{font-weight:700}#tLim td.l2{padding-left:22px;font-weight:600}#tLim td.l3{padding-left:40px;color:var(--mut)}
+#tLim tr.r1 td{background:light-dark(#eef4fb,#0f3359)}
+.lim{border:1px dashed var(--line);background:none;color:var(--mut);font:inherit;font-size:13px;padding:4px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;min-height:30px}
+.lim.on{border-style:solid;color:var(--ink);background:var(--bg)}
+.ub{position:relative;height:8px;width:52px;border-radius:99px;background:light-dark(#e6ebf2,#1d3d60);display:inline-block;vertical-align:middle;margin-right:8px;overflow:hidden}
+.ub i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--ok)}
+.ub.w i{background:#e0a800}.ub.x i{background:var(--warn)}
+.st{font-size:12px;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.st.ok{background:light-dark(#e3f6ec,#123d2b);color:var(--ok)}.st.w{background:light-dark(#fff4d6,#3d3110);color:light-dark(#8a5a00,#ffd27a)}.st.x{background:light-dark(#fde7ec,#4a1426);color:var(--warn)}
+.led{position:fixed;z-index:70;width:260px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:12px;display:grid;gap:8px;font-size:14px}
+.led .lt{font-weight:700}.led select{width:100%}.led .lr{display:flex;gap:6px;align-items:center}.led .lr input{width:90px}.led .btn{min-height:36px;padding:0 12px;font-size:14px}
 hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
 </style>
 </head>
@@ -176,7 +189,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
 <div class="mainc">
 <header class="top band">
  <div class="wrap">
-  <div class="hrow"><div class="hl"><button class="ico" id="bMenu" title="메뉴 열기/닫기" aria-label="메뉴 열기/닫기" style="color:#fff">☰</button><div style="min-width:0"><p class="eyebrow">RCMS 정산 시뮬레이터</p><h1 id="pTitle">과제</h1></div></div><div style="display:flex;gap:10px;align-items:center"><button class="btn" id="bInstall" hidden style="background:#0f3359;color:#fff;border-color:#2a5580">앱으로 설치</button><span style="color:#7fa3c7;font-size:13px">v1.2.1</span></div></div>
+  <div class="hrow"><div class="hl"><button class="ico" id="bMenu" title="메뉴 열기/닫기" aria-label="메뉴 열기/닫기" style="color:#fff">☰</button><div style="min-width:0"><p class="eyebrow">RCMS 정산 시뮬레이터</p><h1 id="pTitle">과제</h1></div></div><div style="display:flex;gap:10px;align-items:center"><button class="btn" id="bInstall" hidden style="background:#0f3359;color:#fff;border-color:#2a5580">앱으로 설치</button><span style="color:#7fa3c7;font-size:13px">v1.3.0</span></div></div>
   <div class="hero">
    <div class="kpis">
     <div class="kpi"><span class="kl" title="직접비 + 간접비"><i style="background:var(--sky)"></i>매출</span><b><span class="nv"><span id="kRev">0</span>원</span> <span class="pct" id="pRev"></span></b></div>
@@ -192,6 +205,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
  <button role="tab" data-t="in" aria-selected="true">① 입력</button>
  <button role="tab" data-t="det" aria-selected="false">② 상세</button>
  <button role="tab" data-t="bud" aria-selected="false">③ 예산(안) 월별</button>
+ <button role="tab" data-t="lim" aria-selected="false">④ 비목별 비율</button>
  <button role="tab" data-t="set" aria-selected="false">설정</button>
 </div></nav>
 <main class="band"><div class="wrap">
@@ -234,6 +248,19 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
  <div class="card scroll"><table id="tBud"></table></div>
 </section>
 
+<section id="t-lim" hidden>
+ <h2>비목별 비율</h2>
+ <div class="row" style="margin:0 0 6px">
+  <span class="note">비율</span>
+  <label class="tg"><input type="checkbox" id="rB" checked>사업비 총액 대비</label>
+  <label class="tg"><input type="checkbox" id="rM">비목 대비</label>
+  <label class="tg"><input type="checkbox" id="rH">항목 대비</label>
+  <label class="tg"><input type="checkbox" id="rZ">집행·한도 없는 항목 숨기기</label>
+ </div>
+ <div class="row" style="margin:0 0 12px"><button class="btn" id="bCopyL">엑셀 형식 복사</button><button class="btn pri" id="bSaveL">엑셀 파일 저장</button><span class="note" id="nL"></span></div>
+ <div class="card scroll"><table id="tLim"></table></div>
+</section>
+
 <section id="t-set" hidden>
  <h2>설정</h2>
  <div class="card" style="max-width:560px">
@@ -266,6 +293,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
 
 </div></main>
 </div></div>
+<div class="led" id="led" hidden><div class="lt" id="ledT"></div><select id="ledB"></select><div class="lr"><input id="ledP" inputmode="decimal" placeholder="%" autocomplete="off"><span>%까지</span></div><div class="lr"><button class="btn pri" id="ledOk">적용</button><button class="btn" id="ledDel">지우기</button><button class="btn" id="ledNo">닫기</button></div></div>
 <div class="ddl" id="ddl" role="listbox" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -395,7 +423,7 @@ let data=[],D=[],year=null,S=null,dirty=false,savedAt=null;
 // 과제 목록: {id,name,base,rows}. cur = 과제 id 또는 'all'(전체 합계)
 let projects=[],cur='all',P=null;
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const newProject=name=>({id:uid(),name,base:0,rows:[]});
+const newProject=name=>({id:uid(),name,base:0,rows:[],limits:{}});
 const cleanRows=rows=>rows.filter(o=>KEYS.some(k=>String(o[k]??'').trim()!==''));
 const safeName=s=>String(s||'과제').replace(/[\\/:*?"<>|]/g,'_').trim().slice(0,40);
 const months=Array.from({length:12},(_,i)=>(i+1)+'월');
@@ -526,13 +554,13 @@ wipe.onclick=()=>{if(!wipeArm){wipe.textContent='한 번 더 누르면 모두 �
 // ---- 기록 저장 / 이어쓰기 ----
 const clean=()=>cleanRows(data);
 function persist(){const t=Date.now();if(P)P.rows=data;
- const ok=LS.set('rcms-store',{v:2,savedAt:t,list:projects.map(p=>({id:p.id,name:p.name,base:p.base,rows:cleanRows(p.rows)}))});
+ const ok=LS.set('rcms-store',{v:2,savedAt:t,list:projects.map(p=>({id:p.id,name:p.name,base:p.base,limits:p.limits||{},rows:cleanRows(p.rows)}))});
  if(ok){savedAt=t;dirty=false;showSave()}return ok}
 $('#bStore').onclick=()=>{if(persist())sideMsg(`이 브라우저에 과제 ${projects.length}개(${projects.reduce((a,p)=>a+cleanRows(p.rows).length,0)}건)를 저장했습니다. 다음에 열면 이어서 쓸 수 있습니다.`,'ok');
  else sideMsg('이 화면에서는 브라우저 저장을 쓸 수 없습니다. 기록 파일 내보내기를 이용하세요.','err')};
 $('#bExport').onclick=async()=>{if(P)P.rows=data;const n=projects.reduce((a,p)=>a+cleanRows(p.rows).length,0);if(!n){sideMsg('내보낼 기록이 없습니다.','err');return}
  const p=n=>String(n).padStart(2,'0'),d=new Date();
- try{const m=await saveFile(JSON.stringify({app:'rcms-sim',v:2,savedAt:Date.now(),cfg:{pro:cfg.pro},list:projects.map(p=>({id:p.id,name:p.name,base:p.base,rows:cleanRows(p.rows)}))},null,1),`RCMS_기록_전체과제_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,'application/json');
+ try{const m=await saveFile(JSON.stringify({app:'rcms-sim',v:2,savedAt:Date.now(),cfg:{pro:cfg.pro},list:projects.map(p=>({id:p.id,name:p.name,base:p.base,limits:p.limits||{},rows:cleanRows(p.rows)}))},null,1),`RCMS_기록_전체과제_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,'application/json');
   LS.set('rcms-lastExport',Date.now());showSave();sideMsg(m,'ok')}catch(e){sideMsg(e&&e.code==='declined'?'저장을 취소했습니다.':'내보내지 못했습니다.','err')}};
 $('#bImport').onclick=()=>$('#fImport').click();
 $('#fImport').onchange=e=>{const f=e.target.files[0];if(f)importJSON(f);e.target.value=''};
@@ -542,7 +570,7 @@ let sPend=null;
 async function importJSON(f){let j;try{j=JSON.parse(await f.text())}catch(e){j=null}
  const sc=$('#sChoice');sc.hidden=true;
  if(j&&Array.isArray(j.list)){ // 전체 과제 기록
-  const list=j.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,rows:(p.rows||[]).map(toRow)}));
+  const list=j.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,limits:p.limits&&typeof p.limits==='object'?p.limits:{},rows:(p.rows||[]).map(toRow)}));
   if(j.cfg&&j.cfg.pro){cfg.pro=j.cfg.pro;fillSet()}
   const apply=add=>{if(P)P.rows=data;if(add){const ids=new Set(projects.map(p=>p.id));list.forEach(p=>{if(ids.has(p.id))p.id=uid();projects.push(p)})}else projects=list;
    if(!projects.length)projects=[newProject('과제 1')];markDirty();sc.hidden=true;select(add?list[0].id:projects[0].id);
@@ -587,7 +615,7 @@ function refresh(){
  if(!ys.includes(year))year=ys.length?ys[ys.length-1]:null;
  $('#year').innerHTML=ys.length?ys.map(y=>`<option value="${y}"${y===year?' selected':''}>${y}년</option>`).join(''):'<option>데이터 없음</option>';
  if(year==null){S=null;setKPI(0,0,0,curBase());$('#yrInfo').textContent='';draw();
-  const e='<tr><td class="empty">① 입력에서 RCMS 내역을 불러오세요.</td></tr>';$('#tDet').innerHTML=e;$('#tBud').innerHTML=e;renderSide();return}
+  const e='<tr><td class="empty">① 입력에서 RCMS 내역을 불러오세요.</td></tr>';$('#tDet').innerHTML=e;$('#tBud').innerHTML=e;renderLim();renderSide();return}
  S=summarize(D,year,cfg);
  setKPI(sum(S.rev),sum(S.exp),sum(S.pro),curBase());
  $('#yrInfo').textContent=`${S.R.length}건${S.R.some(r=>r.est)?` (예정 ${S.R.filter(r=>r.est).length}건 포함)`:''}`;
@@ -599,8 +627,82 @@ function refresh(){
  $('#tBud').innerHTML=`<thead><tr>${BUD_H.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>`+
   budTable().map(t=>t.k==='g'?`<tr class="grp"><td colspan="14">${esc(t.c[0])}</td></tr>`:
    `<tr${t.k==='s'?' class="sum"':''}><td${t.k==='h'?' style="font-weight:700"':t.k==='u'?' style="padding-left:24px;color:var(--mut)"':''}>${esc(t.c[0])}</td>${cells(t.c.slice(1))}</tr>`).join('')+'</tbody>';
- draw();renderSide();
+ renderLim();draw();renderSide();
 }
+
+// ---- ④ 비목별 비율 ----
+const LIM_BASIS={base:'사업비 총액',bm:'비목',hm:'항목'};
+const limKey=(lv,bm,hm,sh)=>[lv,norm(bm),norm(hm||''),norm(sh||'')].join('|');
+// 선택 연도 집행액으로 비목 > 항목 > 세부항목 트리를 만든다 (표준 목록의 항목은 0원이어도 포함)
+function limTree(){
+ const z=v=>v?sum(v):0,tree=[],B=new Map();
+ const getB=bm=>{const k=norm(bm);if(!B.has(k)){const o={lv:1,bm,amt:0,kids:[],H:new Map()};B.set(k,o);tree.push(o)}return B.get(k)};
+ const getH=(b,hm)=>{const k=norm(hm);if(!b.H.has(k)){const o={lv:2,bm:b.bm,hm,amt:0,kids:[],Sx:new Map()};b.H.set(k,o);b.kids.push(o)}return b.H.get(k)};
+ const getS=(hh,sh)=>{const k=norm(sh);if(!hh.Sx.has(k)){const o={lv:3,bm:hh.bm,hm:hh.hm,sh,amt:0};hh.Sx.set(k,o);hh.kids.push(o)}return hh.Sx.get(k)};
+ LST.forEach(x=>getS(getH(getB(x.bm),x.hm),x.sh));
+ if(S)S.heads.forEach(o=>{const hh=getH(getB(o.bm),o.hm);[...o.subs.values()].forEach(s=>{getS(hh,s.sh).amt+=z(s.v)})});
+ tree.forEach(b=>{b.kids.forEach(hh=>{hh.amt=sum(hh.kids.map(s=>s.amt))});b.amt=sum(b.kids.map(hh=>hh.amt))});
+ return tree}
+function limRows(){
+ const base=(P&&P.base)||0,L=(P&&P.limits)||{},hide=$('#rZ').checked,out=[];
+ const pc=(a,d)=>d?a/d:'';
+ const row=(n,b,hh)=>{const key=limKey(n.lv,n.bm,n.hm,n.sh),lim=L[key];
+  const den={base,bm:b.amt,hm:hh?hh.amt:0};
+  let la='',rest='',use='',st='';
+  if(lim&&lim.pct>0){la=(den[lim.basis]||0)*lim.pct/100;rest=la-n.amt;use=la?n.amt/la:(n.amt?Infinity:0);st=use>1?'x':use>=.9?'w':'ok'}
+  return{n,key,lim,lv:n.lv,label:n.lv===1?n.bm:n.lv===2?n.hm:n.sh,amt:n.amt,rB:pc(n.amt,base),rM:n.lv>1?pc(n.amt,b.amt):'',rH:n.lv===3?pc(n.amt,hh.amt):'',la,rest,use,st}};
+ limTree().forEach(b=>{const rb=row(b,b);if(!hide||rb.amt||rb.lim)out.push(rb);
+  b.kids.forEach(hh=>{const rh=row(hh,b);const ks=hh.kids.map(s=>row(s,b,hh)).filter(r=>!hide||r.amt||r.lim);
+   if(!hide||rh.amt||rh.lim||ks.length){out.push(rh);out.push(...ks)}})});
+ return out}
+const limCols=()=>[['rB','사업비 총액 대비'],['rM','비목 대비'],['rH','항목 대비']].filter(([id])=>$('#'+id).checked);
+const pTxt=x=>x===''?'-':x===Infinity?'∞':(x*100).toFixed(1)+'%';
+const limTxt=r=>r.lim&&r.lim.pct>0?`${LIM_BASIS[r.lim.basis]}의 ${+r.lim.pct}%`:'';
+const stTxt={ok:'정상',w:'주의',x:'초과'};
+function renderLim(){
+ const t=$('#tLim');if(!t)return;
+ if(cur==='all'){t.innerHTML='';return}
+ const cols=limCols(),rows=limRows();
+ t.innerHTML=`<thead><tr><th>구분</th><th class="n">집행액</th>${cols.map(([,l])=>`<th class="n">${l}</th>`).join('')}<th>한도</th><th class="n">한도 금액</th><th class="n">잔여</th><th>사용률</th></tr></thead><tbody>`+
+  rows.map(r=>`<tr class="r${r.lv}"><td class="l${r.lv}">${esc(r.label)}</td><td class="n">${r.amt?fmt(r.amt):'-'}</td>${cols.map(([id])=>`<td class="n">${pTxt(r[id])}</td>`).join('')}`+
+   `<td><button class="lim${r.lim?' on':''}" data-key="${esc(r.key)}">${r.lim?esc(limTxt(r)):'+ 한도'}</button></td>`+
+   `<td class="n">${r.la===''?'-':fmt(r.la)}</td><td class="n"${r.rest!==''&&r.rest<0?' style="color:var(--warn);font-weight:700"':''}>${r.rest===''?'-':fmt(r.rest)}</td>`+
+   `<td>${r.st?`<span class="ub ${r.st}"><i style="width:${Math.min(100,r.use===Infinity?100:r.use*100)}%"></i></span><span class="st ${r.st}">${pTxt(r.use)} ${stTxt[r.st]}</span>`:''}</td></tr>`).join('')+'</tbody>';
+}
+['rB','rM','rH','rZ'].forEach(id=>$('#'+id).addEventListener('change',renderLim));
+// 한도 편집 창
+const led=$('#led');let ledKey=null;
+$('#tLim').addEventListener('click',e=>{const b=e.target.closest('.lim');if(!b||!P)return;ledKey=b.dataset.key;const lv=+ledKey[0];
+ const r=limRows().find(x=>x.key===ledKey);const cur=P.limits&&P.limits[ledKey];
+ $('#ledT').textContent=(r?r.label:'')+' 한도';
+ const opts=lv===1?['base']:lv===2?['base','bm']:['base','bm','hm'];
+ $('#ledB').innerHTML=opts.map(o=>`<option value="${o}"${cur&&cur.basis===o?' selected':''}>${LIM_BASIS[o]} 대비</option>`).join('');
+ $('#ledP').value=cur?cur.pct:'';$('#ledDel').hidden=!cur;
+ led.hidden=false;const rc=b.getBoundingClientRect();
+ led.style.left=Math.max(8,Math.min(rc.left,innerWidth-led.offsetWidth-8))+'px';
+ led.style.top=(rc.bottom+led.offsetHeight+8>innerHeight?Math.max(8,rc.top-led.offsetHeight-4):rc.bottom+4)+'px';
+ $('#ledP').focus()});
+const ledClose=()=>{led.hidden=true;ledKey=null};
+$('#ledNo').onclick=ledClose;
+$('#ledOk').onclick=()=>{if(!P||!ledKey)return;const v=parseFloat(String($('#ledP').value).replace(/[^\d.]/g,''));
+ if(!(v>0)){$('#ledP').focus();return}P.limits=P.limits||{};P.limits[ledKey]={basis:$('#ledB').value,pct:Math.round(v*100)/100};markDirty();ledClose();renderLim()};
+$('#ledDel').onclick=()=>{if(P&&ledKey&&P.limits){delete P.limits[ledKey];markDirty()}ledClose();renderLim()};
+$('#ledP').addEventListener('keydown',e=>{if(e.key==='Enter')$('#ledOk').click();if(e.key==='Escape')ledClose()});
+document.addEventListener('mousedown',e=>{if(!led.hidden&&!led.contains(e.target)&&!e.target.closest('.lim'))ledClose()});
+// 엑셀
+function limSheet(){const cols=limCols();
+ const head=['구분','단계','집행액',...cols.map(([,l])=>l),'한도','한도 금액','잔여','사용률','상태'];
+ const lvN={1:'비목',2:'항목',3:'세부항목'};
+ const rows=limRows().map(r=>({k:r.lv===1?'s':r.lv===2?'h':'u',c:[r.label,lvN[r.lv],r.amt,...cols.map(([id])=>r[id]),limTxt(r),r.la,r.rest,r.use===Infinity?'':r.use,r.st?stTxt[r.st]:'']}));
+ const pct=[3,...cols.map((_,i)=>3+i)].slice(1);const after=3+cols.length;
+ return{head,rows,numCols:[2,...cols.map((_,i)=>3+i),after+1,after+2,after+3],pctCols:[...cols.map((_,i)=>3+i),after+3]}}
+$('#bCopyL').onclick=()=>{const s=limSheet();const t=tsvOf(s.head,s.rows.map(r=>r.c.map((v,i)=>s.pctCols.includes(i)?pTxt(v):v)));clip('#nL',t,s.rows.length)};
+$('#bSaveL').onclick=async()=>{const btn=$('#bSaveL');if(!P)return;
+ if(!window.ExcelJS){$('#nL').textContent='엑셀 생성 도구를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.';return}
+ btn.disabled=true;const s=limSheet(),yy=year?String(year).slice(-2):'';
+ try{const buf=await buildBook([{name:`${yy}비목별 비율`,head:s.head,rows:s.rows,numCols:s.numCols,pctCols:s.pctCols}]);
+  $('#nL').textContent=await saveFile(buf,`RCMS_비목별비율_${safeName(P.name)}_${year||''}.xlsx`)}catch(e){$('#nL').textContent='저장하지 못했습니다'+(e&&e.message?': '+e.message:'')+'.'}
+ btn.disabled=false};
 
 // ---- 위쪽 합계 ----
 function curBase(){return cur==='all'?sum(projects.map(p=>p.base||0)):(P&&P.base)||0}
@@ -807,7 +909,7 @@ $('#bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await ins
 window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true});
 // ---- 시작: 저장된 기록 이어서 불러오기 ----
 {const st=LS.get('rcms-store'),ui=LS.get('rcms-ui')||{};let note='';
- if(st&&Array.isArray(st.list)&&st.list.length){projects=st.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,rows:(p.rows||[]).map(r=>fixD({...blankRow(),...r}))}));savedAt=st.savedAt;
+ if(st&&Array.isArray(st.list)&&st.list.length){projects=st.list.map(p=>({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,limits:p.limits&&typeof p.limits==='object'?p.limits:{},rows:(p.rows||[]).map(r=>fixD({...blankRow(),...r}))}));savedAt=st.savedAt;
   note=`${stamp(st.savedAt)}에 저장한 기록을 이어서 불러왔습니다 (과제 ${projects.length}개).`}
  else{const old=LS.get('rcms-data'),oc=LS.get('rcms-cfg')||{};const p=newProject('과제 1');p.base=+oc.base||0; // v1.0 기록 자동 이전
   if(old&&Array.isArray(old.rows)&&old.rows.length){p.rows=old.rows.map(r=>({...blankRow(),...r}));projects=[p];persist();
