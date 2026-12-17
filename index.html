@@ -109,10 +109,13 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .save{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
 .dot.dirty{background:var(--pink)}
-#sBase{transition:border-color .2s,box-shadow .2s}
-#sBase::placeholder{color:var(--mut);opacity:1;transition:opacity .2s,transform .2s}
-#sBase:focus{border-color:var(--sky);box-shadow:0 0 0 4px light-dark(#d9f0ff,#123a63);outline:none}
-#sBase:focus::placeholder{opacity:0;transform:translateX(10px)}
+.bIn,.yr4{transition:border-color .2s,box-shadow .2s}
+.bIn::placeholder,.yr4::placeholder{color:var(--mut);opacity:1;transition:opacity .2s,transform .2s}
+.bIn:focus,.yr4:focus{border-color:var(--sky);box-shadow:0 0 0 4px light-dark(#d9f0ff,#123a63);outline:none}
+.bIn:focus::placeholder,.yr4:focus::placeholder{opacity:0;transform:translateX(10px)}
+.yr4{width:6.5em;text-align:center}
+.bl{display:grid;gap:6px}.bl .br{display:flex;align-items:center;gap:10px}.bl .br span{width:4.5em;flex:none;color:var(--mut);font-size:14px}
+.bl .none{color:var(--mut);font-size:14px}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#0a2540;border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;opacity:0;transition:opacity .12s;z-index:3}
 .tip b{display:block;font-size:14px;margin-bottom:2px}
 .tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
@@ -197,7 +200,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
 <div class="mainc">
 <header class="top band">
  <div class="wrap">
-  <div class="hrow"><div class="hl"><button class="ico" id="bMenu" title="메뉴 열기/닫기" aria-label="메뉴 열기/닫기" style="color:#fff">☰</button><div style="min-width:0"><p class="eyebrow">RCMS 정산 시뮬레이터</p><h1 id="pTitle">과제</h1></div></div><div style="display:flex;gap:10px;align-items:center"><button class="btn" id="bInstall" hidden style="background:#0f3359;color:#fff;border-color:#2a5580">앱으로 설치</button><span style="color:#7fa3c7;font-size:13px">v1.4.1</span></div></div>
+  <div class="hrow"><div class="hl"><button class="ico" id="bMenu" title="메뉴 열기/닫기" aria-label="메뉴 열기/닫기" style="color:#fff">☰</button><div style="min-width:0"><p class="eyebrow">RCMS 정산 시뮬레이터</p><h1 id="pTitle">과제</h1></div></div><div style="display:flex;gap:10px;align-items:center"><button class="btn" id="bInstall" hidden style="background:#0f3359;color:#fff;border-color:#2a5580">앱으로 설치</button><span style="color:#7fa3c7;font-size:13px">v1.5.0</span></div></div>
   <div class="hero">
    <div class="kpis">
     <div class="kpi"><span class="kl" title="직접비 + 간접비"><i style="background:var(--sky)"></i>매출</span><b><span class="nv"><span id="kRev">0</span>원</span> <span class="pct" id="pRev"></span></b></div>
@@ -283,8 +286,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0 8px}
   <h3 style="margin:0 0 4px;font-size:17px">이 과제</h3>
   <label class="f" for="sName">과제 이름</label>
   <input id="sName" placeholder="과제 이름을 입력하세요" autocomplete="off" maxlength="60">
-  <label class="f" for="sBase" id="lBase">기준금액 (사업비 총액, 원)</label>
-  <div class="row" style="margin:0;flex-wrap:nowrap"><input id="sBase" inputmode="numeric" placeholder="기준 금액을 입력하세요" autocomplete="off"><button class="btn" id="bPrevB" hidden style="flex:none">전년도 값 가져오기</button></div>
+  <label class="f" for="sY1">과제 기간</label>
+  <div class="row" style="margin:0;flex-wrap:nowrap"><input id="sY1" class="yr4" inputmode="numeric" maxlength="4" placeholder="2026" autocomplete="off" aria-label="시작 연도"><span>~</span><input id="sY2" class="yr4" inputmode="numeric" maxlength="4" placeholder="2029" autocomplete="off" aria-label="끝 연도"></div>
+  <label class="f">기준금액 (연도별 사업비 총액, 원)</label>
+  <div class="bl" id="baseList"></div>
   <div class="row"><button class="btn pri" id="bSaveP">과제 설정 저장</button><button class="btn danger" id="bDelP">과제 삭제</button></div>
   <hr class="sep">
   <h3 style="margin:0 0 4px;font-size:17px">모든 과제 공통</h3>
@@ -439,16 +444,24 @@ let cfg={...DEF};{const s=LS.get('rcms-cfg');if(s&&s.pro)cfg.pro=s.pro}
 let data=[],D=[],year=null,S=null,dirty=false,savedAt=null;
 // 과제 목록: {id,name,base,rows}. cur = 과제 id 또는 'all'(전체 합계)
 let projects=[],cur='all',P=null;
-const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const newProject=name=>({id:uid(),name,bases:{},rows:[],limits:{},plans:{}});
 const TY=new Date().getFullYear();
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const newProject=name=>({id:uid(),name,bases:{},rows:[],limits:{},plans:{},period:{s:TY,e:TY}});
 function projYears(p){const ys=new Set([TY]);(p.rows||[]).forEach(o=>{const d=derive(o);if(d.ok)ys.add(d.y)});Object.keys(p.plans||{}).forEach(y=>ys.add(+y));return[...ys]}
 // 예전 형식(과제당 기준금액 1개·한도 1세트) → 연도별로 옮김 (데이터가 있는 연도와 올해에 같은 값 복사)
 function normP(p){
  if(!p.bases||typeof p.bases!=='object'){p.bases={};if(+p.base>0)projYears(p).forEach(y=>p.bases[y]=+p.base)}
  const L=p.limits&&typeof p.limits==='object'?p.limits:{};
  if(Object.keys(L).some(k=>/^\d\|/.test(k))){p.limits={};projYears(p).forEach(y=>p.limits[y]=JSON.parse(JSON.stringify(L)))}else p.limits=L;
- if(!p.plans||typeof p.plans!=='object')p.plans={};delete p.base;return p}
+ if(!p.plans||typeof p.plans!=='object')p.plans={};delete p.base;
+ (p.rows||[]).forEach(o=>{o.yr=o.yr!=null&&+o.yr>0?+o.yr:autoYr(o,null)});
+ const pr=p.period||{};if(!(+pr.s>0&&+pr.e>=+pr.s)){const ys=[...(p.rows||[]).filter(o=>KEYS.some(k=>String(o[k]??'').trim())).map(o=>o.yr),...['bases','plans','limits'].flatMap(k=>Object.keys(p[k]||{}).map(Number))].filter(y=>y>1990&&y<2200);
+  p.period=ys.length?{s:Math.min(...ys),e:Math.max(...ys)}:{s:TY,e:TY}}else p.period={s:+pr.s,e:+pr.e};
+ (p.rows||[]).forEach(o=>{if(o.yr==null)o.yr=p.period.s});
+ return p}
+// 행이 속할 연도 시트: 정산월의 연도 → 없으면 사용일자·이체일자의 연도
+function autoYr(o,fb){const d=derive(o);if(d.ok)return d.y;const u=parseDate(o.use)||parseDate(o.pay);return u?u.y:(fb!==undefined?fb:(year??TY))}
+const pYears=p=>{const r=[];if(p&&p.period)for(let y=p.period.s;y<=p.period.e;y++)r.push(y);return r};
 const baseOf=(p,y)=>y==null?0:+(((p&&p.bases)||{})[y])||0;
 const limOf=(p,y)=>y==null?{}:(((p&&p.limits)||{})[y])||{};
 const cleanRows=rows=>rows.filter(o=>KEYS.some(k=>String(o[k]??'').trim()!==''));
@@ -459,6 +472,7 @@ const BUD_H=['구분',...months,'합계'];
 const COLS=[{k:'use',t:'사용일자',w:'7.6em'},{k:'pay',t:'이체일자',w:'7.6em'},{k:'ev',t:'증빙구분',w:'10.5em',l:1},{k:'bm',t:'비목',w:'6.5em',l:1},{k:'hm',t:'항목',w:'9.5em',l:1},{k:'sh',t:'세부항목',w:'13em',l:1},{k:'amt',t:'사용금액',w:'8.5em',n:1},{k:'item',t:'품목',w:'22em'}];
 const norm=s=>String(s??'').replace(/\s+/g,'');
 const blankRow=()=>({use:'',pay:'',ev:'',bm:'',hm:'',sh:'',amt:'',item:''});
+const nb=()=>({...blankRow(),yr:year});
 const LST=parseList(DEF.list),EVS=['전자(세금)계산서','카드결제','현금영수증','기타증빙','연구비전용카드'];
 const uniq=a=>[...new Map(a.filter(x=>String(x??'').trim()).map(x=>[norm(x),String(x)])).values()];
 function opts(k,o){const bm=norm(o.bm),hm=norm(o.hm);
@@ -476,12 +490,17 @@ function sideMsg(t,cls){const m=$('#sideMsg');m.textContent=t||'';m.className='s
 function markDirty(){if(!dirty){dirty=true;showSave()}}
 
 // ---- 입력 ----
-function setData(rows,src,add){const n=rows.length;data=sortRaw(add?[...clean(),...rows]:rows);refresh();renderGrid();markDirty();$('#choice').hidden=true;
- const w=D.filter(r=>r.wait).length;
- setMsg(`${src}: ${n}건을 표에 ${add?'추가했':'넣었'}습니다.${w?` 이체일자가 없는 ${w}건은 집계하지 않고 '이체일자 미정'으로 표시했습니다.`:''}`,'ok')}
+function setData(rows,src,add){rows.forEach(o=>{o.yr=autoYr(o)});const ys=new Set(rows.map(o=>o.yr)),py=pYears(P);
+ data=sortRaw([...(add?clean():clean().filter(o=>!ys.has(o.yr))),...rows]);
+ if(!ys.has(year)){const iny=[...ys].filter(y=>py.includes(y)).sort((a,b)=>a-b);if(iny.length)year=iny[iny.length-1]}
+ refresh();renderGrid();markDirty();$('#choice').hidden=true;
+ const cnt={};rows.forEach(o=>cnt[o.yr]=(cnt[o.yr]||0)+1);const ins=Object.keys(cnt).map(Number).filter(y=>py.includes(y)).sort((a,b)=>a-b),outN=rows.filter(o=>!py.includes(o.yr)).length;
+ const w=rows.filter(o=>derive(o).wait).length;
+ setMsg(`${src}: ${ins.map(y=>`${y}년 ${cnt[y]}건`).join(', ')||'0건'} ${add?'추가':'교체'}.${outN?` 과제 기간 밖 ${outN}건은 저장만 하고 화면에 나오지 않습니다.`:''}${w?` 이체일자 미정 ${w}건은 집계에서 빠집니다.`:''}`,'ok')}
 let pendLoad=null;
-function offer(rows,src){resetChoice();if(!clean().length){setData(rows,src);return}
- pendLoad={rows,src};$('#chTxt').textContent=`${src}에서 ${rows.length}건을 읽었습니다. 표에 이미 ${clean().length}건이 있습니다.`;$('#choice').hidden=false;setMsg('')}
+function offer(rows,src){resetChoice();rows.forEach(o=>{o.yr=autoYr(o)});const ys=new Set(rows.map(o=>o.yr)),ex=clean().filter(o=>ys.has(o.yr)).length;
+ if(!ex){setData(rows,src,true);return}
+ pendLoad={rows,src};$('#chTxt').textContent=`${src}에서 ${rows.length}건을 읽었습니다. 같은 연도(${[...ys].sort().join(', ')}년) 시트에 이미 ${ex}건이 있습니다.`;$('#choice').hidden=false;setMsg('')}
 const resetChoice=()=>{$('#chAdd').textContent='아래에 추가';$('#chRep').textContent='기존 내용 교체'};
 $('#chAdd').onclick=()=>{const x=pendLoad;pendLoad=null;resetChoice();if(!x)return;x.fn?x.fn(true):setData(x.rows,x.src,true)};
 $('#chRep').onclick=()=>{const x=pendLoad;pendLoad=null;resetChoice();if(!x)return;x.fn?x.fn(false):setData(x.rows,x.src,false)};
@@ -507,20 +526,21 @@ async function readFile(f){
 // ---- 편집 표 ----
 const grid=$('#grid');
 function pmHTML(d){let s=d.ok?`${d.y}년 ${d.m}월`:d.wait?'<span class="tag wait" title="이체일자를 넣으면 집계됩니다">이체일자 미정</span>':d.blank?'':'확인 필요';
- if(d.est)s+=' <span class="tag est" title="사용일자 또는 이체일자가 오늘 이후">예정</span>';if(d.dupe)s+=' <span class="tag" title="사용일자·증빙구분·비목정보·금액이 같은 건이 다른 파일에 있음">중복?</span>';return s}
-const rowCls=d=>!d.ok&&!d.blank?(d.wait?'wait':'bad'):''
+ if(d.est)s+=' <span class="tag est" title="사용일자 또는 이체일자가 오늘 이후">예정</span>';if(d.err)s+=' <span class="tag" title="계산된 정산 연도가 이 연도 시트와 다름 — 집계 제외">오류</span>';if(d.dupe)s+=' <span class="tag" title="사용일자·증빙구분·비목정보·금액이 같은 건이 다른 파일에 있음">중복?</span>';return s}
+const rowCls=d=>d.err?'bad':!d.ok&&!d.blank?(d.wait?'wait':'bad'):''
 function cellVal(o,k){const v=o[k];return k==='amt'&&typeof v==='number'?fmt(v):String(v??'')}
 function renderGrid(){
- if(!data.length)data=[blankRow(),blankRow(),blankRow()];
+ if(cur!=='all'&&!data.some(o=>o.yr===year))for(let k=0;k<3;k++)data.push(nb());let rn=0;
  grid.innerHTML=`<thead><tr><th style="left:0;z-index:3"></th><th style="left:66px;z-index:3">#</th><th>정산월</th>${COLS.map(c=>`<th>${c.t}</th>`).join('')}</tr></thead><tbody>`+
-  data.map((o,i)=>{const d=D[i]&&D[i].__src===o?D[i]:derive(o);return`<tr data-i="${i}" class="${rowCls(d)}"><td class="ra"><button class="rb add" title="아래에 행 추가" aria-label="${i+1}행 아래에 행 추가">+</button><button class="rb del" title="${i+1}행 삭제" aria-label="${i+1}행 삭제">×</button></td><td class="rn">${i+1}</td><td class="pm">${pmHTML(d)}</td>`+
-   COLS.map(c=>`<td><input data-k="${c.k}" value="${esc(cellVal(o,c.k))}"${c.l?' class="dd" autocomplete="off" role="combobox" aria-autocomplete="list"':''}${c.n?' class="n" inputmode="numeric"':''} style="width:${c.w}" aria-label="${i+1}행 ${c.t}"></td>`).join('')+
+  data.map((o,i)=>{if(o.yr!==year)return'';const d=D[i]&&D[i].__src===o?D[i]:(x=>(x.err=x.ok&&x.y!==o.yr,x))(derive(o));const no=++rn;return`<tr data-i="${i}" class="${rowCls(d)}"><td class="ra"><button class="rb add" title="아래에 행 추가" aria-label="${no}행 아래에 행 추가">+</button><button class="rb del" title="${no}행 삭제" aria-label="${no}행 삭제">×</button></td><td class="rn">${no}</td><td class="pm">${pmHTML(d)}</td>`+
+   COLS.map(c=>`<td><input data-k="${c.k}" value="${esc(cellVal(o,c.k))}"${c.l?' class="dd" autocomplete="off" role="combobox" aria-autocomplete="list"':''}${c.n?' class="n" inputmode="numeric"':''} style="width:${c.w}" aria-label="${no}행 ${c.t}"></td>`).join('')+
    `</tr>`}).join('')+'</tbody>';
  gInfo();
 }
-function gInfo(){const c=f=>D.filter(f).length,ok=c(r=>r.ok),w=c(r=>r.wait),bad=c(r=>!r.ok&&!r.blank&&!r.wait),e=c(r=>r.est),du=c(r=>r.dupe);
- $('#gInfo').textContent=` ${ok}건 집계${e?` (예정 ${e})`:''}${w?` · 이체일자 미정 ${w}건 제외`:''}${bad?` · 확인 필요 ${bad}건`:''}${du?` · 중복? ${du}건`:''}`}
-function updRow(tr){const i=+tr.dataset.i,d=derive(data[i]);d.dupe=D[i]?.dupe;tr.querySelector('td.pm').innerHTML=pmHTML(d);tr.className=rowCls(d)}
+function gInfo(){const V=D.filter(r=>r.yr===year),c=f=>V.filter(f).length,ok=c(r=>r.ok&&!r.err),er=c(r=>r.err),w=c(r=>r.wait),bad=c(r=>!r.ok&&!r.blank&&!r.wait),e=c(r=>r.est&&!r.err),du=c(r=>r.dupe);
+ const py=pYears(P),outN=D.filter(r=>!r.blank&&!py.includes(r.yr)).length;
+ $('#gInfo').textContent=` ${year??''}년 ${ok}건 집계${e?` (예정 ${e})`:''}${er?` · 오류 ${er}건 제외`:''}${w?` · 이체일자 미정 ${w}건 제외`:''}${bad?` · 확인 필요 ${bad}건`:''}${du?` · 중복? ${du}건`:''}${outN?` · 기간 밖 ${outN}건 숨김`:''}`}
+function updRow(tr){const i=+tr.dataset.i,d=derive(data[i]);d.err=d.ok&&d.y!==data[i].yr;d.dupe=D[i]?.dupe;tr.querySelector('td.pm').innerHTML=pmHTML(d);tr.className=rowCls(d)}
 let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{refresh();grid.querySelectorAll('tbody tr').forEach(tr=>{const d=D[+tr.dataset.i];if(d){tr.querySelector('td.pm').innerHTML=pmHTML(d);tr.className=rowCls(d)}})},250)};
 grid.addEventListener('input',e=>{const inp=e.target;if(!inp.dataset.k)return;const tr=inp.closest('tr');
  data[+tr.dataset.i][inp.dataset.k]=inp.value;updRow(tr);markDirty();later()});
@@ -530,15 +550,15 @@ grid.addEventListener('focusout',e=>{const inp=e.target,k=inp.dataset.k;if(!k)re
  if(k==='use'||k==='pay'){const d=parseDate(inp.value);if(d){o[k]=d.txt;inp.value=d.txt}}
  updRow(tr)});
 grid.addEventListener('keydown',e=>{const inp=e.target;if(e.key!=='Enter'||!inp.dataset.k||e.isComposing)return;e.preventDefault();
- const i=+inp.closest('tr').dataset.i;if(i===data.length-1){data.push(blankRow());renderGrid()}
- grid.querySelector(`tr[data-i="${i+1}"] input[data-k="${inp.dataset.k}"]`)?.focus()});
-grid.addEventListener('click',e=>{const a=e.target.closest('.rb.add');if(a){const i=+a.closest('tr').dataset.i;data.splice(i+1,0,blankRow());renderGrid();grid.querySelector(`tr[data-i="${i+1}"] input`)?.focus();return}
+ let nx=inp.closest('tr').nextElementSibling;if(!nx){data.push(nb());renderGrid();nx=grid.querySelector('tbody tr:last-child')}
+ nx?.querySelector(`input[data-k="${inp.dataset.k}"]`)?.focus()});
+grid.addEventListener('click',e=>{const a=e.target.closest('.rb.add');if(a){const i=+a.closest('tr').dataset.i;data.splice(i+1,0,nb());renderGrid();grid.querySelector(`tr[data-i="${i+1}"] input`)?.focus();return}
  const b=e.target.closest('.rb.del');if(!b)return;data.splice(+b.closest('tr').dataset.i,1);refresh();renderGrid();markDirty()});
 grid.addEventListener('paste',e=>{const inp=e.target;if(!inp.dataset.k)return;const t=(e.clipboardData||window.clipboardData).getData('text');
  if(!/[\t\n]/.test(t.replace(/\n+$/,'')))return;e.preventDefault();
  const g=splitTSV(t);if(g.some(r=>r.some(c=>/사용일자/.test(norm(c))))){loadGrid(g,'붙여넣기');return}
- const r0=+inp.closest('tr').dataset.i,c0=COLS.findIndex(c=>c.k===inp.dataset.k);
- g.forEach((r,ri)=>{const at=r0+ri;while(data.length<=at)data.push(blankRow());
+ const trs=[...grid.querySelectorAll('tbody tr')],p0=trs.indexOf(inp.closest('tr')),c0=COLS.findIndex(c=>c.k===inp.dataset.k);
+ g.forEach((r,ri)=>{const tr=trs[p0+ri];let at;if(tr)at=+tr.dataset.i;else{data.push(nb());at=data.length-1}
   r.forEach((v,ci)=>{const c=COLS[c0+ci];if(!c)return;v=v.trim();
    if(c.k==='amt'){const n=num(v);data[at].amt=isNaN(n)?v:n}else if(c.k==='use'||c.k==='pay'){const d=parseDate(v);data[at][c.k]=d?d.txt:v}else data[at][c.k]=v})});
  refresh();renderGrid();markDirty();setMsg(`표에 ${g.length}행을 붙여넣었습니다.`,'ok')});
@@ -575,35 +595,35 @@ grid.addEventListener('keydown',e=>{const inp=e.target;if(!inp.classList.contain
  else if(e.key==='Tab'||e.key==='Enter')ddClose()},true);
 $('.sheet').addEventListener('scroll',ddPos,{passive:true});window.addEventListener('scroll',ddPos,{passive:true});window.addEventListener('resize',ddClose);
 const bEst=$('#bEst');let estArm=null;
-bEst.onclick=()=>{refresh();const n=D.filter(d=>d.est).length;
+bEst.onclick=()=>{refresh();const n=D.filter(d=>d.est&&d.yr===year).length;
  if(!n){clearTimeout(estArm);estArm=null;bEst.textContent='예정 항목 지우기';setMsg('예정 항목이 없습니다.');return}
  if(!estArm){bEst.textContent=`한 번 더 누르면 예정 ${n}건 삭제`;estArm=setTimeout(()=>{bEst.textContent='예정 항목 지우기';estArm=null},3500);return}
  clearTimeout(estArm);estArm=null;bEst.textContent='예정 항목 지우기';
- data=data.filter((o,i)=>!(D[i]&&D[i].__src===o&&D[i].est));refresh();renderGrid();markDirty();setMsg(`예정 항목 ${n}건을 지웠습니다.`,'ok')};
+ data=data.filter((o,i)=>!(D[i]&&D[i].__src===o&&D[i].est&&o.yr===year));refresh();renderGrid();markDirty();setMsg(`예정 항목 ${n}건을 지웠습니다.`,'ok')};
 const wipe=$('#bWipe');let wipeArm=null;
-wipe.onclick=()=>{if(!wipeArm){wipe.textContent='한 번 더 누르면 모두 지웁니다';wipeArm=setTimeout(()=>{wipe.textContent='표 전체 비우기';wipeArm=null},3000);return}
- clearTimeout(wipeArm);wipeArm=null;wipe.textContent='표 전체 비우기';data=[];refresh();renderGrid();markDirty();setMsg('표를 비웠습니다. 기록 저장을 누르기 전까지 저장된 기록은 그대로 있습니다.')};
+wipe.onclick=()=>{if(!wipeArm){wipe.textContent=`한 번 더 누르면 ${year}년 시트를 비웁니다`;wipeArm=setTimeout(()=>{wipe.textContent='표 전체 비우기';wipeArm=null},3000);return}
+ clearTimeout(wipeArm);wipeArm=null;wipe.textContent='표 전체 비우기';data=data.filter(o=>o.yr!==year);refresh();renderGrid();markDirty();setMsg(`${year}년 시트를 비웠습니다. 기록 저장을 누르기 전까지 저장된 기록은 그대로 있습니다.`)};
 
 // ---- 기록 저장 / 이어쓰기 ----
 const clean=()=>cleanRows(data);
 function persist(){const t=Date.now();if(P)P.rows=data;
- const ok=LS.set('rcms-store',{v:2,savedAt:t,list:projects.map(p=>({id:p.id,name:p.name,bases:p.bases||{},limits:p.limits||{},plans:p.plans||{},rows:cleanRows(p.rows)}))});
+ const ok=LS.set('rcms-store',{v:2,savedAt:t,list:projects.map(p=>({id:p.id,name:p.name,bases:p.bases||{},period:p.period,limits:p.limits||{},plans:p.plans||{},rows:cleanRows(p.rows)}))});
  if(ok){savedAt=t;dirty=false;showSave()}return ok}
 $('#bStore').onclick=()=>{if(persist())sideMsg(`이 브라우저에 과제 ${projects.length}개(${projects.reduce((a,p)=>a+cleanRows(p.rows).length,0)}건)를 저장했습니다. 다음에 열면 이어서 쓸 수 있습니다.`,'ok');
  else sideMsg('이 화면에서는 브라우저 저장을 쓸 수 없습니다. 기록 파일 내보내기를 이용하세요.','err')};
 $('#bExport').onclick=async()=>{if(P)P.rows=data;const n=projects.reduce((a,p)=>a+cleanRows(p.rows).length,0);if(!n){sideMsg('내보낼 기록이 없습니다.','err');return}
  const p=n=>String(n).padStart(2,'0'),d=new Date();
- try{const m=await saveFile(JSON.stringify({app:'rcms-sim',v:2,savedAt:Date.now(),cfg:{pro:cfg.pro},list:projects.map(p=>({id:p.id,name:p.name,bases:p.bases||{},limits:p.limits||{},plans:p.plans||{},rows:cleanRows(p.rows)}))},null,1),`RCMS_기록_전체과제_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,'application/json');
+ try{const m=await saveFile(JSON.stringify({app:'rcms-sim',v:2,savedAt:Date.now(),cfg:{pro:cfg.pro},list:projects.map(p=>({id:p.id,name:p.name,bases:p.bases||{},period:p.period,limits:p.limits||{},plans:p.plans||{},rows:cleanRows(p.rows)}))},null,1),`RCMS_기록_전체과제_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,'application/json');
   LS.set('rcms-lastExport',Date.now());showSave();sideMsg(m,'ok')}catch(e){sideMsg(e&&e.code==='declined'?'저장을 취소했습니다.':'내보내지 못했습니다.','err')}};
 $('#bImport').onclick=()=>$('#fImport').click();
 $('#fImport').onchange=e=>{const f=e.target.files[0];if(f)importJSON(f);e.target.value=''};
 const fixD=o=>{for(const k of['use','pay']){const d=parseDate(o[k]);if(d)o[k]=d.txt}return o};
-const toRow=r=>{const o=blankRow();KEYS.forEach(k=>{if(r[k]!=null)o[k]=r[k]});if(r.pend)o.pend=true;return fixD(o)};
+const toRow=r=>{const o=blankRow();KEYS.forEach(k=>{if(r[k]!=null)o[k]=r[k]});if(r.pend)o.pend=true;if(+r.yr>0)o.yr=+r.yr;return fixD(o)};
 let sPend=null;
 async function importJSON(f){let j;try{j=JSON.parse(await f.text())}catch(e){j=null}
  const sc=$('#sChoice');sc.hidden=true;
  if(j&&Array.isArray(j.list)){ // 전체 과제 기록
-  const list=j.list.map(p=>normP({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,bases:p.bases&&typeof p.bases==='object'?p.bases:undefined,limits:p.limits&&typeof p.limits==='object'?p.limits:{},plans:p.plans&&typeof p.plans==='object'?p.plans:{},rows:(p.rows||[]).map(toRow)}));
+  const list=j.list.map(p=>normP({id:p.id||uid(),name:p.name||'과제',period:p.period,base:+p.base||0,bases:p.bases&&typeof p.bases==='object'?p.bases:undefined,limits:p.limits&&typeof p.limits==='object'?p.limits:{},plans:p.plans&&typeof p.plans==='object'?p.plans:{},rows:(p.rows||[]).map(toRow)}));
   if(j.cfg&&j.cfg.pro){cfg.pro=j.cfg.pro;fillSet()}
   const apply=add=>{if(P)P.rows=data;if(add){const ids=new Set(projects.map(p=>p.id));list.forEach(p=>{if(ids.has(p.id))p.id=uid();projects.push(p)})}else projects=list;
    if(!projects.length)projects=[newProject('과제 1')];markDirty();sc.hidden=true;select(add?list[0].id:projects[0].id);
@@ -612,7 +632,7 @@ async function importJSON(f){let j;try{j=JSON.parse(await f.text())}catch(e){j=n
   if(!cnt){apply(false);return}
   sPend=apply;$('#sChTxt').textContent=`파일의 과제 ${list.length}개를 어떻게 불러올까요? (지금 과제 ${projects.length}개)`;sc.hidden=false;sideMsg('');return}
  if(j&&Array.isArray(j.rows)){ // 예전 형식(과제 1개) → 새 과제로
-  const np=newProject(f.name.replace(/\.json$/i,''));np.rows=sortRaw(j.rows.map(toRow));projects.push(np);markDirty();select(np.id);
+  const np=newProject(f.name.replace(/\.json$/i,''));np.rows=sortRaw(j.rows.map(toRow));delete np.period;normP(np);projects.push(np);markDirty();select(np.id);
   sideMsg(`'${np.name}' 과제로 ${np.rows.length}건을 불러왔습니다. 기록 저장을 눌러 보관하세요.`,'ok');return}
  sideMsg('기록 파일 형식이 아닙니다. 이 앱에서 내보낸 .json 파일을 골라 주세요.','err')}
 $('#sChAdd').onclick=()=>{const f=sPend;sPend=null;if(f)f(true)};
@@ -622,7 +642,7 @@ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.return
 
 // ---- 계산·화면 ----
 let fillY;
-$('#year').onchange=e=>{year=+e.target.value;refresh();fillSet()};
+$('#year').onchange=e=>{year=+e.target.value;refresh();if(cur!=='all')renderGrid()};
 document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='t-'+b.dataset.t)});
@@ -640,20 +660,18 @@ function budTable(){
 function refresh(){
  if(cur==='all'){refreshAll();return}
  if(P)P.rows=data;
- D=data.map(o=>{const d=derive(o);d.__src=o;return d});
+ D=data.map(o=>{const d=derive(o);d.__src=o;d.err=d.ok&&d.y!==o.yr;return d});
  const key=d=>[d.use?.txt,norm(d.ev),norm(d.bm),norm(d.hm),norm(d.sh),d.amt].join('|'),cnt=new Map();
  D.forEach(d=>{if(d.blank)return;const k=key(d),c=cnt.get(k)||{p:0,n:0};d.pend?c.p++:c.n++;cnt.set(k,c)});
  D.forEach(d=>{if(d.blank)return;const c=cnt.get(key(d));d.dupe=d.pend?c.n>0:c.p>0});
  gInfo();
- const dys=[...new Set(D.filter(r=>r.ok).map(r=>r.y))].sort((a,b)=>a-b);
- const setY=o=>Object.keys(o||{}).filter(y=>o[y]&&(typeof o[y]!=='object'||Object.keys(o[y]).length)).map(Number);
- const ys=[...new Set([...dys,...setY(P&&P.plans),...setY(P&&P.bases),...setY(P&&P.limits),TY,TY+1])].sort((a,b)=>a-b);
- if(!ys.includes(year))year=dys.length?dys[dys.length-1]:TY;
+ const ys=pYears(P),dys=[...new Set(D.filter(r=>!r.blank).map(r=>r.yr))].filter(y=>ys.includes(y)).sort((a,b)=>a-b);
+ if(!ys.includes(year))year=dys.length?dys[dys.length-1]:ys.includes(TY)?TY:ys[0];
  if(year!==fillY){fillY=year;fillSet()}
  $('#year').innerHTML=ys.length?ys.map(y=>`<option value="${y}"${y===year?' selected':''}>${y}년</option>`).join(''):'<option>데이터 없음</option>';
  if(year==null){S=null;setKPI(0,0,0,curBase());$('#yrInfo').textContent='';draw();
   const e='<tr><td class="empty">① 입력에서 RCMS 내역을 불러오세요.</td></tr>';$('#tDet').innerHTML=e;$('#tBud').innerHTML=e;renderLim();renderPlan();renderSide();return}
- S=summarize(D,year,cfg);
+ S=summarize(D.filter(d=>d.yr===year&&!d.err),year,cfg);
  setKPI(sum(S.rev),sum(S.exp),sum(S.pro),curBase());
  $('#yrInfo').textContent=`${S.R.length}건${S.R.some(r=>r.est)?` (예정 ${S.R.filter(r=>r.est).length}건 포함)`:''}`;
  const out=S.R.filter(r=>r.out).length;
@@ -797,13 +815,12 @@ function setKPI(r,e,p,b){const pl=curExpPlan(),xr=$('#xRem');
 let A=null; // {rows:[{p,S,n}], rev,exp,pro}
 function refreshAll(){
  if(P)P.rows=data;
- const per=projects.map(p=>{const Dp=p.rows.map(derive);return{p,Dp}});
- const dys=[...new Set(per.flatMap(x=>x.Dp.filter(r=>r.ok).map(r=>r.y)))].sort((a,b)=>a-b);
- const ys=[...new Set([...dys,TY,TY+1])].sort((a,b)=>a-b);
- if(!ys.includes(year))year=dys.length?dys[dys.length-1]:TY;
+ const per=projects.map(p=>{const Dp=p.rows.map(o=>{const d=derive(o);d.err=d.ok&&d.y!==o.yr;return d}).filter(d=>!d.err);return{p,Dp}});
+ const ys=[...new Set(projects.flatMap(pYears))].sort((a,b)=>a-b),dys=[...new Set(per.flatMap(x=>x.Dp.filter(r=>r.ok).map(r=>r.yr)))].filter(y=>ys.includes(y)).sort((a,b)=>a-b);
+ if(!ys.includes(year))year=dys.length?dys[dys.length-1]:ys.includes(TY)?TY:ys[0];
  $('#year').innerHTML=ys.length?ys.map(y=>`<option value="${y}"${y===year?' selected':''}>${y}년</option>`).join(''):'<option>데이터 없음</option>';
  const z=()=>Array(12).fill(0);
- A={rows:per.map(({p,Dp})=>{const s=year==null?{rev:z(),exp:z(),pro:z(),R:[]}:summarize(Dp,year,cfg);return{p,S:s,n:s.R.length}}),rev:z(),exp:z(),pro:z()};
+ A={rows:per.map(({p,Dp})=>{const s=year==null?{rev:z(),exp:z(),pro:z(),R:[]}:summarize(Dp.filter(d=>d.yr===year),year,cfg);return{p,S:s,n:s.R.length}}),rev:z(),exp:z(),pro:z()};
  A.rows.forEach(x=>{for(let i=0;i<12;i++){A.rev[i]+=x.S.rev[i];A.exp[i]+=x.S.exp[i];A.pro[i]+=x.S.pro[i]}});
  const n=sum(A.rows.map(x=>x.n)),bases=sum(projects.map(p=>baseOf(p,year)));
  S=year==null?null:{rev:A.rev,exp:A.exp,pro:A.pro,R:A.rows.flatMap(x=>x.S.R)};
@@ -902,8 +919,8 @@ const ro=new ResizeObserver(draw);ro.observe(fig);
 
 // ---- 엑셀 형식 복사 ----
 const INP_H=['정산월','상태','사용일자','이체일자','증빙구분','비목','항목','세부항목','사용금액','품목'];
-function inpTable(){return D.filter(d=>!d.blank).map(d=>{const o=d.__src,n=num(o.amt);
- return{k:'d',c:[d.ok?`${d.y}년 ${d.m}월`:d.wait?'이체일자 미정':'확인 필요',[d.est&&'예정',d.dupe&&'중복?'].filter(Boolean).join(', '),String(o.use??''),String(o.pay??''),o.ev,o.bm,o.hm,o.sh,isNaN(n)?String(o.amt??''):n,o.item]}})}
+function inpTable(){return D.filter(d=>!d.blank&&d.yr===year).map(d=>{const o=d.__src,n=num(o.amt);
+ return{k:'d',c:[d.ok?`${d.y}년 ${d.m}월`:d.wait?'이체일자 미정':'확인 필요',[d.est&&'예정',d.err&&'오류',d.dupe&&'중복?'].filter(Boolean).join(', '),String(o.use??''),String(o.pay??''),o.ev,o.bm,o.hm,o.sh,isNaN(n)?String(o.amt??''):n,o.item]}})}
 async function clip(note,t,n){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}
  $(note).textContent=ok?`복사했습니다 (${n}행).`:'복사하지 못했습니다. 브라우저 권한을 확인하세요.'}
 const tsvOf=(h,r)=>[h,...r].map(x=>x.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
@@ -959,7 +976,7 @@ $('#bSaveD').onclick=()=>doSave($('#bSaveD'),'#nD','d');
 $('#bSaveB').onclick=()=>doSave($('#bSaveB'),'#nB','b');
 $('#bSaveI').onclick=async()=>{const btn=$('#bSaveI');refresh();const r=inpTable();if(!r.length){$('#nI').textContent='표가 비어 있습니다.';return}
  if(!window.ExcelJS){$('#nI').textContent='엑셀 생성 도구를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.';return}
- btn.disabled=true;try{const buf=await buildBook([{name:'사용내역',head:INP_H,rows:r,numCols:[8]}]);$('#nI').textContent=await saveFile(buf,`RCMS_사용내역_${safeName(P&&P.name)}.xlsx`)}
+ btn.disabled=true;try{const buf=await buildBook([{name:'사용내역',head:INP_H,rows:r,numCols:[8]}]);$('#nI').textContent=await saveFile(buf,`RCMS_사용내역_${safeName(P&&P.name)}_${year}.xlsx`)}
  catch(e){$('#nI').textContent='저장하지 못했습니다'+(e&&e.message?': '+e.message:'')+'.'}btn.disabled=false};
 $('#bSaveA').onclick=async()=>{const btn=$('#bSaveA');if(!A||year==null){$('#nA').textContent='먼저 과제에 데이터를 넣으세요.';return}
  if(!window.ExcelJS){$('#nA').textContent='엑셀 생성 도구를 불러오지 못했습니다. 인터넷 연결(cdnjs.cloudflare.com 접속)을 확인한 뒤 새로고침하세요.';return}
@@ -969,17 +986,24 @@ $('#bSaveA').onclick=async()=>{const btn=$('#bSaveA');if(!A||year==null){$('#nA'
  btn.disabled=false};
 
 // ---- 설정 ----
-const sBase=$('#sBase');
-$('#bPrevB').onclick=()=>{const v=baseOf(P,year-1);if(v)sBase.value=fmt(v);sBase.focus()};
-function fillSet(){const bv=baseOf(P,year);sBase.value=bv?fmt(bv):'';$('#lBase').textContent=year!=null?`기준금액 (${year}년 사업비 총액, 원)`:'기준금액 (사업비 총액, 원)';$('#bPrevB').hidden=!(P&&year!=null&&baseOf(P,year-1));$('#sName').value=P?P.name:'';$('#sPro').value=cfg.pro}
-sBase.addEventListener('input',()=>{const d=sBase.value.replace(/\D/g,'');sBase.value=d?fmt(+d):''});
+const bl=$('#baseList'),sY1=$('#sY1'),sY2=$('#sY2');
+function readY(){const s=+sY1.value,e=+sY2.value;return s>=2000&&s<=2100&&e>=s&&e-s<=14?{s,e}:null}
+function renderBases(){const pr=readY(),cur={};bl.querySelectorAll('.bIn').forEach(i=>cur[i.dataset.y]=i.value);
+ if(!pr){bl.innerHTML='<div class="none">과제 기간을 입력하세요 (최대 15년)</div>';return}
+ let s='';for(let y=pr.s;y<=pr.e;y++){const v=cur[y]!==undefined?cur[y]:(baseOf(P,y)?fmt(baseOf(P,y)):'');s+=`<div class="br"><span>${y}년</span><input class="bIn" data-y="${y}" inputmode="numeric" placeholder="기준 금액을 입력하세요" autocomplete="off" value="${esc(v)}" aria-label="${y}년 기준금액"></div>`}
+ bl.innerHTML=s}
+function fillSet(){sY1.value=P&&P.period?P.period.s:'';sY2.value=P&&P.period?P.period.e:'';bl.innerHTML='';renderBases();$('#sName').value=P?P.name:'';$('#sPro').value=cfg.pro}
+[sY1,sY2].forEach(x=>x.addEventListener('input',()=>{x.value=x.value.replace(/\D/g,'').slice(0,4);renderBases()}));
+bl.addEventListener('input',e=>{const i=e.target.closest('.bIn');if(!i)return;const d=i.value.replace(/\D/g,'');i.value=d?fmt(+d):''});
 $('#bSave').onclick=()=>{cfg={...cfg,pro:$('#sPro').value};
  $('#sMsg').textContent=LS.set('rcms-cfg',{pro:cfg.pro})?'공통 설정을 저장했습니다.':'이 화면에서는 저장되지 않지만 지금 화면에는 적용됩니다.';
  $('#sMsg').className='msg ok';fillSet();refresh()};
 $('#bSaveP').onclick=()=>{if(!P)return;const nm=$('#sName').value.trim();
  if(!nm){$('#sMsg').textContent='과제 이름을 입력하세요.';$('#sMsg').className='msg err';$('#sName').focus();return}
- P.name=nm;if(year!=null){const v=+sBase.value.replace(/\D/g,'')||0;P.bases=P.bases||{};if(v)P.bases[year]=v;else delete P.bases[year]}$('#pTitle').textContent=P.name;
- const ok=persist();$('#sMsg').textContent=ok?'과제 설정을 저장했습니다.':'이 화면에서는 저장되지 않지만 지금 화면에는 적용됩니다.';$('#sMsg').className='msg ok';fillSet();refresh()};
+ const pr=readY();if(!pr){$('#sMsg').textContent='과제 기간을 올바르게 입력하세요. 예: 2026 ~ 2029 (최대 15년)';$('#sMsg').className='msg err';sY1.focus();return}
+ P.name=nm;P.period=pr;P.bases=P.bases||{};bl.querySelectorAll('.bIn').forEach(i=>{const v=+i.value.replace(/\D/g,'')||0;if(v)P.bases[i.dataset.y]=v;else delete P.bases[i.dataset.y]});$('#pTitle').textContent=P.name;
+ const ok=persist();refresh();renderGrid();const outN=cleanRows(data).filter(o=>!pYears(P).includes(o.yr)).length;
+ $('#sMsg').textContent=(ok?'과제 설정을 저장했습니다.':'이 화면에서는 저장되지 않지만 지금 화면에는 적용됩니다.')+(outN?` 과제 기간 밖 ${outN}건은 화면에 나오지 않습니다.`:'');$('#sMsg').className='msg ok';fillSet()};
 const del=$('#bDelP');let delArm=null;
 del.onclick=()=>{if(!P)return;if(!delArm){del.textContent=`한 번 더 누르면 '${P.name}' 삭제`;delArm=setTimeout(()=>{del.textContent='과제 삭제';delArm=null},3500);return}
  clearTimeout(delArm);delArm=null;del.textContent='과제 삭제';const nm=P.name;
@@ -995,10 +1019,10 @@ $('#bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await ins
 window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true});
 // ---- 시작: 저장된 기록 이어서 불러오기 ----
 {const st=LS.get('rcms-store'),ui=LS.get('rcms-ui')||{};let note='';
- if(st&&Array.isArray(st.list)&&st.list.length){projects=st.list.map(p=>normP({id:p.id||uid(),name:p.name||'과제',base:+p.base||0,bases:p.bases&&typeof p.bases==='object'?p.bases:undefined,limits:p.limits&&typeof p.limits==='object'?p.limits:{},plans:p.plans&&typeof p.plans==='object'?p.plans:{},rows:(p.rows||[]).map(r=>fixD({...blankRow(),...r}))}));savedAt=st.savedAt;
+ if(st&&Array.isArray(st.list)&&st.list.length){projects=st.list.map(p=>normP({id:p.id||uid(),name:p.name||'과제',period:p.period,base:+p.base||0,bases:p.bases&&typeof p.bases==='object'?p.bases:undefined,limits:p.limits&&typeof p.limits==='object'?p.limits:{},plans:p.plans&&typeof p.plans==='object'?p.plans:{},rows:(p.rows||[]).map(r=>fixD({...blankRow(),...r}))}));savedAt=st.savedAt;
   note=`${stamp(st.savedAt)}에 저장한 기록을 이어서 불러왔습니다 (과제 ${projects.length}개).`}
  else{const old=LS.get('rcms-data'),oc=LS.get('rcms-cfg')||{};const p=newProject('과제 1');p.base=+oc.base||0; // v1.0 기록 자동 이전
-  if(old&&Array.isArray(old.rows)&&old.rows.length){p.rows=old.rows.map(r=>({...blankRow(),...r}));projects=[normP(p)];persist();
+  if(old&&Array.isArray(old.rows)&&old.rows.length){p.rows=old.rows.map(r=>({...blankRow(),...r}));delete p.period;projects=[normP(p)];persist();
    note=`이전 버전 기록 ${old.rows.length}건을 '과제 1'로 옮겼습니다. 설정에서 과제 이름을 바꿀 수 있습니다.`}
   else projects=[normP(p)]}
  if(ui.fold&&!narrow())app.classList.add('collapsed');
